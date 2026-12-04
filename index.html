@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e4002b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spending">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>My Spending</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#111;--mute:#666;--line:#111;--soft:#e4e4e4;--panel:#f4f4f4;--red:#e4002b;--green:#1a8a5c;--field:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0e0e0e;--ink:#f2f2f2;--mute:#9a9a9a;--line:#eee;--soft:#2a2a2a;--panel:#181818;--field:#111;--green:#3cc48a}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,36px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{border-top:8px solid var(--red);padding-bottom:0}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;border-bottom:3px solid var(--line);padding-bottom:14px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0}
+h2{font-size:22px;font-weight:800;letter-spacing:-.01em;margin:0 0 12px}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+button{background:var(--bg);border:2px solid var(--line);padding:8px 14px;min-height:44px;cursor:pointer;font-weight:600}
+button:hover{background:var(--panel)}button:active{transform:translateY(1px)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button.go:hover{background:#c00024}
+button.link{border:0;padding:4px 6px;min-height:32px;background:none;color:var(--mute);font-weight:500;text-decoration:underline}
+.mon{font-weight:800;min-width:9.5em;text-align:center;white-space:nowrap}
+input,select{background:var(--field);border:1.5px solid var(--mute);padding:9px 10px;min-height:44px;width:100%}
+label{display:block;font-size:14px;color:var(--mute);margin:0 0 4px}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.big{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;margin:4px 0 16px}
+.total{font-size:clamp(46px,8vw,80px);font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:12px;border-top:1px solid var(--soft);padding-top:12px;margin-bottom:20px}
+.fig b{display:block;font-size:21px;font-weight:800;line-height:1.2}
+.fig span{font-size:14px;color:var(--mute)}
+.up{color:var(--red)}.down{color:var(--green)}
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
+.in{border-left:5px solid var(--ink);background:var(--panel);padding:12px 14px;font-size:15px}
+.in b{display:block;font-size:17px;margin-bottom:2px}
+.in.bad{border-color:var(--red)}.in.good{border-color:var(--green)}
+.pie{display:grid;grid-template-columns:minmax(180px,250px) minmax(0,1fr);gap:24px;align-items:start}
+.donut{position:relative;aspect-ratio:1}
+.donut svg{width:100%;height:100%;display:block}
+.donut .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.donut .c b{font-size:22px;font-weight:800;line-height:1.1}
+.donut .c span{font-size:13px;color:var(--mute);max-width:8em}
+.row{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:2px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--soft)}
+.row:first-child{padding-top:0}
+.dot{width:14px;height:14px}
+.row .nm{font-weight:700}
+.row .amt{font-weight:800;white-space:nowrap;text-align:right}
+.row .pc{color:var(--mute);font-size:14px;width:3.2em;text-align:right;white-space:nowrap}
+.row .sub{grid-column:2/-1;font-size:14px;color:var(--mute)}
+.panel{background:var(--panel);padding:20px;border-top:3px solid var(--line)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0 0 14px;border:2px solid var(--line)}
+.seg button{border:0;min-height:42px;background:var(--field)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.ops{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 12px}
+.ops button{min-height:36px;min-width:42px;padding:0 10px;font-size:18px;border-width:1.5px}
+.calcv{font-weight:800;font-size:16px;margin-left:4px}
+.pchips{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{min-height:38px;padding:4px 12px;border:1.5px solid var(--soft);border-radius:19px;background:var(--field);font-size:15px}
+.pchip.sel{border:2.5px solid var(--red);background:color-mix(in srgb,var(--red) 10%,var(--field))}
+.pm{font-size:14px}
+.money{border:2px solid var(--line);padding:14px 16px;margin-bottom:20px;display:grid;gap:6px}
+.mrow{display:flex;justify-content:space-between;gap:12px;font-size:16px}
+.mrow b{white-space:nowrap}
+.mleft{font-size:22px;font-weight:800;border-top:2px solid var(--line);padding-top:8px;margin-top:2px}
+.ilist{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}
+.ilist button{padding:2px 0;min-height:30px}
+.srch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 0 8px}
+.srch select{width:auto}
+.goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.goal{background:var(--panel);padding:16px;border-top:3px solid var(--green)}
+.gt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.gt .ic{font-size:26px}
+.gt .ga{font-weight:700;white-space:nowrap}
+.goal .bar{height:12px;background:var(--soft);margin-top:10px}
+.goal .bar i{display:block;height:100%;background:var(--green)}
+.box.wide{width:min(780px,100%)}
+.imtab{max-height:48vh;overflow:auto;border:1px solid var(--soft)}
+.imtab select{min-height:34px;padding:2px 4px;font-size:14px;width:auto;max-width:12em}
+.imtab input[type=checkbox],#imAll{width:20px;height:20px;min-height:0;margin:0}
+.imtab td{padding:6px}
+.imtab tr.dup td{opacity:.6}
+.imtab .am{display:none;font-weight:700}
+@media(max-width:600px){.imtab th:last-child,.imtab td:last-child{display:none}.imtab .am{display:block}.imtab select{max-width:9em}}
+.plist li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--soft);list-style:none}
+.plist{margin:0;padding:0}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.fld{margin-bottom:12px}
+.hint{font-size:14px;color:var(--mute);margin:-6px 0 12px;min-height:1.5em}
+.hint b{color:var(--ink)}
+.newcat{border-left:3px solid var(--red);padding-left:12px;margin-bottom:12px}
+.trendbox{position:relative}
+.trend{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:210px;border-bottom:2px solid var(--line);position:relative}
+.col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:3px;cursor:pointer;background:none;border:0;padding:0;min-height:0}
+.col:hover{background:none}.col:hover i{outline:2px solid var(--ink)}
+.col i{display:block;width:100%;background:var(--soft)}
+.col.on i{background:var(--red)}
+.col small{font-size:11px;font-weight:700;white-space:nowrap}
+.avg{position:absolute;left:0;right:0;border-top:2px dashed var(--mute);pointer-events:none}
+.avg span{position:absolute;left:0;top:-20px;font-size:12px;color:var(--mute);background:var(--bg);padding:0 4px}
+.tlab{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;font-size:12px;color:var(--mute);text-align:center;padding-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;border-bottom:2px solid var(--line);padding:6px 8px}
+td{border-bottom:1px solid var(--soft);padding:8px}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+td.d{white-space:nowrap;color:var(--mute)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.ic{font-style:normal;line-height:1}
+.chip .ic{font-size:17px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:70px;padding:6px 4px;border:1.5px solid var(--soft);background:var(--field);font-size:12px;font-weight:600;line-height:1.2;text-align:center;border-radius:10px;color:var(--ink)}
+.tile .ic{font-size:26px}
+.tile.sel{border:2.5px solid var(--red);background:color-mix(in srgb,var(--red) 10%,var(--field))}
+.tile.more{border-style:dashed}
+.tgh{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--mute);margin-top:8px}
+.icb{border:1.5px solid transparent;background:none;font-size:20px;min-height:34px;padding:0 4px;border-radius:8px}
+.icb:hover{border-color:var(--soft);background:var(--panel)}
+.icgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px;max-height:55vh;overflow:auto}
+.icgrid button{font-size:26px;min-height:52px;padding:0;border:1.5px solid var(--soft);border-radius:10px}
+.chip i{width:10px;height:10px;display:inline-block;flex:none}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.g{border-top:4px solid;padding-top:10px}
+.g h3{margin:0 0 8px;font-size:17px;font-weight:800}
+.g ul{list-style:none;margin:0;padding:0}
+.g li{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:4px 0;font-size:15px;border-bottom:1px solid var(--soft)}
+.g li select{width:auto;max-width:10em;min-height:32px;padding:2px 4px;font-size:14px}
+.tag{font-size:12px;color:var(--mute);border:1px solid var(--soft);padding:0 5px}
+.empty{padding:24px;border:2px dashed var(--soft);text-align:center;color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.safe{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.safe .panel h3{margin:0 0 6px;font-size:18px}
+.safe .panel p{margin:0 0 12px;font-size:15px;color:var(--mute)}
+.ok{color:var(--green);font-weight:700}.warn{color:var(--red);font-weight:700}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;display:flex;gap:12px;align-items:center;z-index:20;max-width:92vw}
+.toast button{background:none;color:var(--bg);border-color:var(--bg);min-height:36px;padding:4px 10px}
+.veil{position:fixed;inset:0;background:var(--bg);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.veil.dim{background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(3px)}
+.box{width:min(460px,100%);background:var(--bg);border:2px solid var(--line);border-top:8px solid var(--red);padding:24px}
+.box h2{font-size:26px}
+.box p{margin:0 0 14px;color:var(--mute);font-size:15px}
+.box .err{color:var(--red);font-weight:600;min-height:1.5em;margin:0 0 8px}
+.lockbtn{display:inline-flex;align-items:center;gap:6px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wd{font-size:12px;color:var(--mute);text-align:center;padding-bottom:2px}
+.cal button{min-height:56px;padding:4px 6px;border:1px solid var(--soft);display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;font-size:13px;font-weight:600;color:var(--ink)}
+.cal button small{font-size:11px;font-weight:700;white-space:nowrap}
+.cal button.hot{color:#fff}
+.cal button.sel{outline:3px solid var(--ink);outline-offset:-1px}
+.cal button.today{border:2px solid var(--ink)}
+.cal .pad{visibility:hidden}
+.lim{padding:9px 0;border-bottom:1px solid var(--soft)}
+.lim .t{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.lim .t b{white-space:nowrap}
+.lim .bar{height:10px;background:var(--soft);margin-top:6px}
+.lim .bar i{display:block;height:100%;max-width:100%}
+.limf{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:14px}
+.yrkey{display:flex;gap:18px;font-size:14px;margin-bottom:8px;flex-wrap:wrap}
+.yrkey i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.yr{display:grid;grid-template-columns:minmax(7em,11em) minmax(0,1fr) 4.5em;gap:4px 14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--soft)}
+.yr .nm{font-weight:700;font-size:15px}
+.yr .bars{display:grid;gap:3px}
+.yr .bars div{display:flex;align-items:center;gap:8px;font-size:13px;white-space:nowrap}
+.yr .bars i{display:block;height:10px;flex:none}
+.yr .ch{text-align:right;font-weight:700;font-size:14px;white-space:nowrap}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.limf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.limf button{grid-column:1/-1}.cal button{min-height:46px;padding:3px}.cal button small{font-size:10px}.yr{grid-template-columns:minmax(0,1fr) 4em}.yr .bars{grid-column:1/-1;grid-row:2}}
+@media(max-width:600px){.f2{grid-template-columns:minmax(0,1fr)}.pie{grid-template-columns:minmax(0,1fr)}.donut{max-width:240px;margin:0 auto;width:100%}table{font-size:13px}th,td{padding:6px 4px}.trend{height:160px;gap:3px}.tlab{gap:3px;font-size:10px}.col small{display:none}}
+.fab{display:none}
+@media(max-width:600px){.fab{display:block;position:fixed;right:16px;bottom:16px;z-index:15;border-radius:28px;padding:12px 20px;box-shadow:0 2px 8px rgba(0,0,0,.25)}main{padding-bottom:72px}}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.bdg{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;min-height:0;padding:0;border:0;border-radius:50%;color:#fff;font-size:13px;font-weight:800;margin-right:8px;vertical-align:middle;flex:none;line-height:1}
+button.bdg:hover{background:inherit;outline:2px solid var(--ink)}
+.sugg .bdg{width:20px;height:20px;font-size:11px;margin-right:6px}
+.rep{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--ink);margin:0 0 12px;cursor:pointer}
+.rep input{width:24px;height:24px;min-height:0;margin:0;accent-color:var(--red)}
+.repbox{border-left:3px solid var(--red);padding-left:12px;margin-bottom:12px}
+.rule{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--soft)}
+.rule .ic{font-size:26px;text-align:center}
+.rule b{display:block}
+.rule span.rs{font-size:14px;color:var(--mute)}
+.rule.off{opacity:.6}
+.swatch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.swatch button{height:52px;border-radius:50%;border:3px solid transparent;color:#fff;font-weight:800;font-size:18px;padding:0}
+.swatch button.sel{border-color:var(--ink)}
+@media(max-width:600px){.rule{grid-template-columns:30px minmax(0,1fr)}.rule .ctl{grid-column:2}}
+.sugg button{min-height:38px;padding:4px 12px;font-size:15px;font-weight:600;border:1.5px solid var(--mute);border-radius:19px;background:var(--field)}
+.sugg button small{font-weight:400;color:var(--mute);margin-left:4px}
+.sugg .sl{flex-basis:100%;font-size:13px;color:var(--mute)}
+tr.er{cursor:pointer}
+tr.er:hover td{background:var(--panel)}
+tr.er:focus-visible{outline:3px solid var(--red)}
+tr.er.on td{background:color-mix(in srgb,var(--red) 12%,var(--bg))}
+@media(max-width:600px){.act{display:none}}
+body{padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+header.band{padding-top:max(clamp(20px,3vw,36px),env(safe-area-inset-top,0px))}
+.toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+#upd{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto}
+.veil{padding-top:max(16px,env(safe-area-inset-top,0px))}
+.fab{display:none}
+@media(max-width:600px){.fab{display:block;position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:15;border-radius:28px;padding:12px 20px;box-shadow:0 2px 8px rgba(0,0,0,.25)}main{padding-bottom:72px}}
+@media print{.panel form,#form,button{display:none}}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap top">
+  <h1>My spending</h1>
+  <div class="ctl">
+    <button id="prev" aria-label="Previous month">‹</button><span class="mon" id="mon"></span><button id="next" aria-label="Next month">›</button>
+    <select id="cur" aria-label="Currency" style="width:auto"><option value="EUR">€ EUR</option><option value="GBP">£ GBP</option><option value="USD">$ USD</option></select>
+    <button id="lockNow" class="lockbtn" title="Lock now">🔒 Lock</button>
+  </div>
+</div></header>
+
+<main id="app">
+<section class="band"><div class="wrap grid">
+  <div>
+    <div class="big"><span class="total" id="total">£0</span><span id="chg"></span></div>
+    <div class="figs" id="figs"></div>
+    <div class="money" id="money"></div>
+    <div class="pie">
+      <div class="donut" id="donut"></div>
+      <div id="rows"></div>
+    </div>
+  </div>
+  <form class="panel" id="form" autocomplete="off">
+    <div class="seg" id="mode"><button type="button" data-mode="out" class="on">− Money out</button><button type="button" data-mode="in">+ Money in</button></div>
+    <h2 id="ftitle">Add an expense</h2>
+    <div class="f2">
+      <div class="fld"><label for="amt">Amount</label><input id="amt" type="text" inputmode="decimal" autocomplete="off" required placeholder="0.00"></div>
+      <div class="fld"><label for="date">Date</label><input id="date" type="date" required></div>
+    </div>
+    <div class="ops" id="ops"><span class="note" style="margin:0">Add up:</span><button type="button" data-op="+" aria-label="plus">+</button><button type="button" data-op="-" aria-label="minus">−</button><button type="button" data-op="*" aria-label="times">×</button><button type="button" data-op="/" aria-label="divided by">÷</button><span class="calcv" id="calcv"></span></div>
+    <div class="fld"><label for="note">What was it?</label><input id="note" maxlength="80" placeholder="e.g. Tesco, Uber, Netflix" autocomplete="off"></div>
+    <div class="sugg" id="sugg" hidden></div>
+    <div class="fld"><label>Category</label><div class="tiles" id="tiles" role="group" aria-label="Category"></div><select id="cat" hidden aria-hidden="true" tabindex="-1"></select></div>
+    <p class="hint" id="hint"></p>
+    <div class="fld" id="payF"><label>Paid with</label><div class="pchips" id="pchips"></div></div>
+    <div id="repwrap">
+      <label class="rep"><input type="checkbox" id="rep"> 🔁 Repeat every month</label>
+      <div class="repbox" id="repbox" hidden>
+        <div class="f2">
+          <div class="fld"><label for="repday">On day of the month</label><input id="repday" type="number" min="1" max="31" step="1" inputmode="numeric"></div>
+          <div class="fld"><label for="replen">For how long</label><select id="replen"><option value="always">Always, until I stop it</option><option value="n">A set number of months</option></select></div>
+        </div>
+        <div class="fld" id="repnF" hidden><label for="repn">Number of payments, including this one</label><input id="repn" type="number" min="2" max="600" step="1" value="12" inputmode="numeric"></div>
+        <p class="hint" id="rephint" style="margin:0"></p>
+      </div>
+    </div>
+    <div class="newcat" id="newbox" hidden>
+      <div class="fld"><label for="ncname">New category name</label><input id="ncname" maxlength="40" placeholder="e.g. Pet food, Climbing, Parking"></div>
+      <div class="fld"><label for="ncgroup">Belongs to group</label><select id="ncgroup"></select></div>
+      <div class="fld"><label for="ncicon">Icon</label><div class="ctl"><button type="button" id="ncicon" class="icb" style="font-size:30px;border-color:var(--mute);min-height:52px;padding:0 12px">📦</button><span class="note" style="margin:0">Tap to choose a different icon</span></div></div>
+      <p class="hint" id="nchint"></p>
+    </div>
+    <div class="ctl"><button class="go" type="button" id="save">Add expense</button><button type="button" id="cancel" hidden>Cancel</button><button type="button" class="link" id="fdel" hidden>Delete this expense</button></div>
+  </form>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>What stands out</h2>
+  <div class="ins" id="ins"></div>
+</div></section>
+
+<section class="band"><div class="wrap grid">
+  <div>
+    <h2 id="listh">Expenses</h2>
+    <div class="srch"><input id="q" type="search" placeholder="Search: Tesco, car, cash…" autocomplete="off" aria-label="Search expenses"><select id="qr" aria-label="Search period"><option value="p">This month</option><option value="3">Last 3 months</option><option value="y">This year</option><option value="all">All time</option></select></div>
+    <p class="note" id="qsum" hidden style="margin:0 0 8px;font-size:16px"></p>
+    <p class="note" style="margin:0 0 10px">Tap any expense to change or delete it.</p>
+    <div class="scroll"><table><thead><tr><th>Date</th><th>What</th><th>Category</th><th class="n">Amount</th><th class="act"></th></tr></thead><tbody id="list"></tbody></table></div>
+    <div id="empty"></div>
+  </div>
+  <div>
+    <h2>Last 12 months</h2>
+    <div class="trendbox"><div class="trend" id="trend"></div></div><div class="tlab" id="tlab"></div>
+    <p class="note">Click a bar to open that month. The dashed line is your average month.</p>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid">
+  <div>
+    <h2 id="calh">Spending by day</h2>
+    <div class="cal" id="cal"></div>
+    <p class="note">Darker days cost more. Click a day to list only its expenses.</p>
+  </div>
+  <div>
+    <h2>Monthly limits</h2>
+    <div id="limits"></div>
+    <div class="limf">
+      <div><label for="lcat">Category</label><select id="lcat"></select></div>
+      <div><label for="lamt">Limit per month</label><input id="lamt" type="number" inputmode="decimal" min="0" step="1" placeholder="e.g. 200"></div>
+      <button type="button" id="lset">Set</button>
+    </div>
+    <p class="note">Set a limit to 0 to remove it. You get a warning near and over each limit.</p>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="yrh">This year against last year</h2>
+  <p class="note" id="yrsum" style="margin:-4px 0 14px;font-size:16px"></p>
+  <div class="yrkey"><span><i style="background:var(--mute)"></i><b id="yk0"></b></span><span><i style="background:var(--red)"></i><b id="yk1"></b></span></div>
+  <div id="year"></div>
+</div></section>
+
+<section class="band" style="border-top:3px solid var(--line)"><div class="wrap">
+  <div class="top" style="border:0;padding:0;margin-bottom:12px"><h2 style="margin:0">🎯 Savings goals</h2><button type="button" id="newGoal">+ New goal</button></div>
+  <div class="goals" id="goals"></div>
+</div></section>
+
+<section class="band" style="border-top:3px solid var(--line)"><div class="wrap">
+  <h2>🔁 Regular payments</h2>
+  <p class="note" style="margin:-4px 0 10px">Added automatically on their day each month. To set one up, tick “Repeat every month” when you add an expense.</p>
+  <div id="rules"></div>
+</div></section>
+
+<section class="band" style="border-top:3px solid var(--line)"><div class="wrap">
+  <div class="top" style="border:0;padding:0;margin-bottom:12px">
+    <h2 style="margin:0">Groups and categories</h2>
+    <div class="ctl"><input id="ngname" maxlength="30" placeholder="New group name" style="width:12em"><button type="button" id="addg">Add group</button></div>
+  </div>
+  <p class="note" style="margin:-4px 0 14px">Similar categories sit together under a group. New categories are placed automatically; move any of them with its menu. Tap an icon to change it, or “+ Add category” to add one to a group.</p>
+  <div class="groups" id="groups"></div>
+</div></section>
+
+<section class="band" style="border-top:3px solid var(--line)"><div class="wrap">
+  <h2>Your data, backups and security</h2>
+  <div class="safe">
+    <div class="panel" id="instPanel"><h3>Install on this device</h3><p id="inststatus"></p><div class="ctl"><button class="go" id="instBtn" hidden>Install app</button></div></div>
+    <div class="panel"><h3>Import from your bank</h3><p>Open a statement downloaded from your online banking (CSV, OFX or QIF). It is read on this device only, and you check everything before it is added.</p><div class="ctl"><button type="button" class="go" id="impBtn">Open a statement file</button></div></div>
+    <div class="panel"><h3>Preferences</h3>
+      <div class="fld"><label for="mstart">My month starts on</label><select id="mstart"></select></div>
+      <p style="margin-top:-6px">Choose your payday, for example the 25th, so each month runs from payday to payday.</p>
+      <h3>How you pay</h3><ul class="plist" id="paylist"></ul>
+      <div class="ctl" style="margin-top:10px"><input id="newpay" maxlength="20" placeholder="e.g. Revolut, Credit card" style="width:12em"><button type="button" id="addpay">Add</button></div>
+    </div>
+    <div class="panel"><h3>Backup</h3><p id="bkstatus"></p><div class="ctl"><button class="go" id="backup">Save a backup file</button></div></div>
+    <div class="panel"><h3>Restore or move devices</h3><p>Open a backup file from this or another device. You can merge it with what's here or replace everything.</p><div class="ctl"><button id="restore">Open a backup file</button></div></div>
+    <div class="panel" id="autoPanel"><h3>Automatic backup</h3><p id="autostatus"></p><div class="ctl"><button id="autoBtn">Choose backup file</button><button class="link" id="autoOff" hidden>Turn off</button></div></div>
+    <div class="panel"><h3>Password</h3><p id="secstatus"></p><div class="ctl"><button id="pwBtn">Change password</button></div>
+      <h3 style="margin-top:18px">Fingerprint or face unlock</h3><p id="biostatus"></p><div class="ctl"><button id="bioBtn" hidden>Turn on fingerprint unlock</button></div>
+      <div class="fld" style="margin-top:12px"><label for="idle">Lock automatically after</label><select id="idle"><option value="5">5 minutes idle</option><option value="10">10 minutes idle</option><option value="30">30 minutes idle</option><option value="0">Never</option></select></div></div>
+  </div>
+  <div class="ctl" style="margin-top:16px"><button class="link" id="export">Export spreadsheet (CSV, not encrypted)</button><button class="link" id="clearsample" hidden>Remove example entries</button><button class="link" id="wipe">Erase all data on this device</button></div>
+  <p class="note">Everything stays on this device. Once installed, the app works with no internet, and it is blocked from sending your data anywhere.</p>
+</div></section>
+</main>
+
+<button type="button" class="go fab" id="fab">+ Add</button>
+<button type="button" class="go fab" id="fab">+ Add</button>
+<div class="toast" id="upd" hidden><span>A new version of the app is ready.</span><button type="button" id="updGo">Update now</button></div>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button type="button" id="undo">Undo</button></div>
+
+<!-- full-screen dialogs -->
+<div class="veil" id="vWelcome" hidden><div class="box">
+  <h2>Welcome</h2>
+  <p>Your spending is stored only on this device. Choose a password: everything is encrypted with it, so nobody else using this device can read your spending.</p>
+  <div class="fld"><label for="w1">Password</label><input id="w1" type="password" autocomplete="new-password"></div>
+  <div class="fld"><label for="w2">Repeat password</label><input id="w2" type="password" autocomplete="new-password"></div>
+  <p class="err" id="wErr"></p>
+  <p style="font-size:14px">There is no way to recover a forgotten password. Write it down somewhere safe.</p>
+  <div class="ctl"><button class="go" id="wSet">Set password and start</button></div>
+  <p style="margin:16px 0 0;font-size:14px">Already use this on another device, or the single-file version? <button class="link" id="wRestore" style="padding:0">Open a backup file</button></p>
+</div></div>
+
+<div class="veil" id="vLock" hidden><div class="box">
+  <h2>Locked</h2>
+  <p>Unlock to open your spending.</p>
+  <button type="button" class="go" id="lBio" hidden style="width:100%">Unlock with fingerprint</button>
+  <p id="lOr" hidden style="text-align:center;margin:12px 0">or use your password</p>
+  <form id="lockForm"><div class="fld"><label for="lpw">Password</label><input id="lpw" type="password" autocomplete="current-password"></div>
+  <p class="err" id="lErr"></p>
+  <div class="ctl"><button class="go" type="button" id="lGo">Unlock</button></div></form>
+</div></div>
+
+<div class="veil dim" id="vPw" hidden><div class="box">
+  <h2 id="pwTitle">Set password</h2>
+  <p id="pwText">Your data will be encrypted on this device and in every backup you save from now on.</p>
+  <div class="fld" id="pwOldF"><label for="pw0">Current password</label><input id="pw0" type="password" autocomplete="current-password"></div>
+  <div class="fld" id="pwNewF"><label for="pw1">New password</label><input id="pw1" type="password" autocomplete="new-password"></div>
+  <div class="fld" id="pwNew2F"><label for="pw2">Repeat new password</label><input id="pw2" type="password" autocomplete="new-password"></div>
+  <p class="err" id="pwErr"></p>
+  <div class="ctl"><button class="go" id="pwSave">Save</button><button id="pwCancel">Cancel</button></div>
+</div></div>
+
+<div class="veil dim" id="vRestore" hidden><div class="box">
+  <h2>Restore a backup</h2>
+  <div class="fld"><label for="rfile">Backup file</label><input id="rfile" type="file" accept=".json,application/json"></div>
+  <div class="fld" id="rpwF" hidden><label for="rpw">Password of that backup</label><input id="rpw" type="password" autocomplete="off"></div>
+  <p class="err" id="rErr"></p>
+  <p id="rInfo"></p>
+  <div class="ctl"><button class="go" id="rMerge" disabled>Merge with this device</button><button id="rReplace" disabled>Replace everything</button><button id="rCancel">Cancel</button></div>
+  <p style="margin:14px 0 0;font-size:14px">Merge keeps everything from both places, so use it to bring your laptop and computer in line. Replace makes this device an exact copy of the backup.</p>
+</div></div>
+
+<div class="veil dim" id="vCat" hidden><div class="box"><h2>Add a category</h2><div class="fld"><label for="acName">Name</label><input id="acName" maxlength="40" placeholder="e.g. Car wash, Physio, School trips" autocomplete="off"></div><div class="fld"><label for="acGroup">Group</label><select id="acGroup"></select></div><div class="fld"><label for="acIcon">Icon</label><div class="ctl"><button type="button" id="acIcon" class="icb" style="font-size:30px;border-color:var(--mute);min-height:52px;padding:0 12px">📦</button><span class="note" style="margin:0">Tap to choose a different icon</span></div></div><p class="err" id="acErr"></p><div class="ctl"><button type="button" class="go" id="acSave">Add category</button><button type="button" id="acCancel">Cancel</button></div></div></div>
+
+<div class="veil dim" id="vMove" hidden><div class="box">
+  <h2 id="mvTitle"></h2><p id="mvText"></p>
+  <div class="fld" id="mvSelF"><label for="mvSel" id="mvLbl"></label><select id="mvSel"></select></div>
+  <div class="fld" id="mvNumF"><label for="mvNum" id="mvNumLbl"></label><input id="mvNum" type="number" inputmode="decimal" step="0.01" min="0.01"></div>
+  <p class="err" id="mvErr"></p>
+  <div class="ctl"><button type="button" class="go" id="mvYes">OK</button><button type="button" id="mvNo">Cancel</button></div>
+</div></div>
+
+<div class="veil dim" id="vColor" hidden><div class="box">
+  <h2>Choose a colour</h2><p id="colText"></p>
+  <div class="swatch" id="swatch"></div>
+  <div class="ctl" style="margin-top:16px"><button type="button" id="colAuto">Automatic colour</button><button type="button" id="colCancel">Cancel</button></div>
+</div></div>
+
+<div class="veil dim" id="vGoal" hidden><div class="box"><h2 id="gTitle">New savings goal</h2>
+  <div class="fld"><label for="gName">What are you saving for?</label><input id="gName" maxlength="40" placeholder="e.g. Holiday, New car, Rainy-day fund" autocomplete="off"></div>
+  <div class="f2"><div class="fld"><label for="gTarget">Target amount</label><input id="gTarget" type="text" inputmode="decimal" placeholder="e.g. 2000" autocomplete="off"></div>
+  <div class="fld"><label for="gBy">By (optional)</label><input id="gBy" type="month"></div></div>
+  <div class="fld"><label for="gIcon">Icon</label><div class="ctl"><button type="button" id="gIcon" class="icb" style="font-size:30px;border-color:var(--mute);min-height:52px;padding:0 12px">🎯</button><span class="note" style="margin:0">Tap to choose a different icon</span></div></div>
+  <p class="err" id="gErr"></p><div class="ctl"><button type="button" class="go" id="gSave">Save goal</button><button type="button" id="gCancel">Cancel</button></div>
+</div></div>
+
+<div class="veil dim" id="vImp" hidden><div class="box wide">
+  <h2>Import a bank statement</h2>
+  <div id="imStep1"><p>In your online banking, download a statement as <b>CSV</b>, <b>OFX</b> or <b>QIF</b>, then open it here. It is read on this device only.</p>
+    <div class="fld"><label for="imFile">Statement file</label><input id="imFile" type="file" accept=".csv,.ofx,.qfx,.qif,.txt,text/csv"></div></div>
+  <div id="imMap" hidden><p>This file's layout is new to the app. Tell it once which column is which and it remembers it next time.</p>
+    <div class="f2"><div class="fld"><label for="imD">Date</label><select id="imD"></select></div><div class="fld"><label for="imT">Description</label><select id="imT"></select></div></div>
+    <div class="fld"><label for="imA">Amount (one column, with a minus for money out)</label><select id="imA"></select></div>
+    <p style="margin:-6px 0 8px">Or, if your bank uses two columns:</p>
+    <div class="f2"><div class="fld"><label for="imO">Money out</label><select id="imO"></select></div><div class="fld"><label for="imI">Money in</label><select id="imI"></select></div></div>
+    <div class="ctl"><button type="button" class="go" id="imMapGo">Continue</button></div></div>
+  <div id="imPrev" hidden><p id="imSum"></p>
+    <label class="rep"><input type="checkbox" id="imIn" checked> Include money coming in (salary, refunds)</label>
+    <div class="scroll imtab"><table><thead><tr><th><input type="checkbox" id="imAll" checked aria-label="Select all"></th><th>Date</th><th>Description</th><th>Category</th><th class="n">Amount</th></tr></thead><tbody id="imRows"></tbody></table></div></div>
+  <p class="err" id="imErr"></p>
+  <div class="ctl" style="margin-top:12px"><button type="button" class="go" id="imAdd" hidden>Add selected</button><button type="button" id="imCancel">Cancel</button></div>
+  <p style="margin:12px 0 0;font-size:14px">After importing, delete the statement file from your downloads: it is not encrypted.</p>
+</div></div>
+
+<div class="veil dim" id="vIcon" hidden><div class="box"><h2>Choose an icon</h2><div class="icgrid" id="icgrid"></div><div class="ctl" style="margin-top:14px"><button type="button" id="icCancel">Cancel</button></div></div></div>
+
+<div class="veil dim" id="vConfirm" hidden><div class="box">
+  <h2 id="cTitle">Are you sure?</h2><p id="cText"></p>
+  <div class="ctl"><button class="go" id="cYes">Yes</button><button id="cNo">Cancel</button></div>
+</div></div>
+
+<script src="app.js"></script>
+</body>
+</html>
