@@ -99,17 +99,23 @@ const b64=b=>{const u=new Uint8Array(b);let s='';for(let i=0;i<u.length;i+=8192)
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const cryptoOK=!!(window.crypto&&crypto.subtle&&window.isSecureContext);
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
-let dek=null,pwWrap=null,bioWrap=null;
+let dek=null,pwWrap=null,bioWrap=null,recWrap=null,legacy=null,legacyData=null;
+/* Recovery key: 24 characters (120 random bits) that unlock the data key on their own. */
+const RKA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const rkNorm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function rkMake(){let s='';for(const b of rnd(24))s+=RKA[b%32];return s.match(/.{4}/g).join('-')}
 async function derive(pw,salt,iter){const base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter||ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function aesEnc(k,bytes){const iv=rnd(12);return{iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,bytes))}}
 function aesDec(k,o){return crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},k,unb64(o.ct))}
 const rawDek=()=>crypto.subtle.exportKey('raw',dek);
 const importDek=raw=>crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},true,['encrypt','decrypt']);
 async function newVault(pw){dek=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);bioWrap=null;await setPw(pw)}
+async function setRec(code){const salt=rnd(16),k=await derive(rkNorm(code),salt,100000);recWrap={salt:b64(salt),iter:100000,...await aesEnc(k,await rawDek())}}
+async function recOpen(env,code){if(!env||!env.rec)throw{code:'norec'};const k=await derive(rkNorm(code),unb64(env.rec.salt),env.rec.iter);return importDek(await aesDec(k,env.rec))}
 async function setPw(pw){const salt=rnd(16),k=await derive(pw,salt,ITER);pwWrap={salt:b64(salt),iter:ITER,...await aesEnc(k,await rawDek())}}
 async function seal(obj,forBackup){
   const body=await aesEnc(dek,te.encode(JSON.stringify(obj)));
-  const env={app:'my-spending',v:2,enc:true,pw:pwWrap,...body};
+  const env={app:'my-spending',v:2,enc:true,pw:pwWrap,...(recWrap?{rec:recWrap}:{}),...body};
   if(!forBackup&&bioWrap)env.bio=bioWrap;   // the fingerprint key only works on this device, so backups leave it out
   return env;
 }
@@ -118,8 +124,10 @@ async function unseal(env,pw){
   if(!env||env.app!=='my-spending')throw new Error('format');
   if(!env.enc)return{data:env.data};
   if(env.v===1){const k=await derive(pw,unb64(env.salt),env.iter);return{data:JSON.parse(td.decode(await aesDec(k,env)))}}
-  const k=await derive(pw,unb64(env.pw.salt),env.pw.iter),key=await importDek(await aesDec(k,env.pw));
-  return{data:JSON.parse(td.decode(await aesDec(key,env))),dek:key,pw:env.pw};
+  let key,viaRec=false;
+  try{const k=await derive(pw,unb64(env.pw.salt),env.pw.iter);key=await importDek(await aesDec(k,env.pw))}
+  catch(e){if(env.rec&&rkNorm(pw).length===24){key=await recOpen(env,pw);viaRec=true}else throw e}   // the recovery key also opens it
+  return{data:JSON.parse(td.decode(await aesDec(key,env))),dek:key,pw:env.pw,rec:env.rec||null,viaRec};
 }
 const readRaw=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}};
 let saveP=Promise.resolve();
@@ -133,7 +141,7 @@ function changed(){persist();render()}
 
 /* ================= fingerprint / face unlock (WebAuthn PRF) ================= */
 let bioAvail=false;
-async function bioCheck(){try{bioAvail=!!(cryptoOK&&window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){bioAvail=false}}
+async function bioCheck(){try{bioAvail=!!(cryptoOK&&window.top===window.self&&(location.protocol==='https:'||location.hostname==='localhost')&&window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){bioAvail=false}}
 async function prfKey(out){const hk=await crypto.subtle.importKey('raw',out,'HKDF',false,['deriveKey']);return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(32),info:te.encode('my-spending-unlock')},hk,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function prfGet(credId,salt){
   const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:credId}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
@@ -172,16 +180,18 @@ async function autoBoot(){if(!fsOK)return;try{autoH=await idbDo('readonly',s=>s.
 let idleT=null;
 function bumpIdle(){clearTimeout(idleT);const m=+S.idle;if(dek&&m>0)idleT=setTimeout(lock,m*60000)}
 ['pointerdown','keydown','scroll'].forEach(ev=>addEventListener(ev,bumpIdle,{passive:true}));
-async function lock(){if(!dek)return;await saveP;await writeNow();dek=null;pwWrap=null;bioWrap=null;E=[];N=[];S=blank();$('app').hidden=true;$('list').innerHTML='';showLock()}
+async function lock(){if(!dek)return;await saveP;await writeNow();dek=null;pwWrap=null;bioWrap=null;recWrap=null;E=[];N=[];S=blank();$('vRec').hidden=true;$('vAskPw').hidden=true;$('app').hidden=true;$('list').innerHTML='';showLock()}
 function showLock(){const raw=readRaw(),bio=!!(raw&&raw.bio&&bioAvail);$('vLock').hidden=false;$('lpw').value='';$('lErr').textContent='';$('lBio').hidden=!bio;$('lOr').hidden=!bio;if(!bio)setTimeout(()=>$('lpw').focus(),50)}
 let fails=0,waitUntil=0;
-function opened(data,key,pw,bio){dek=key;pwWrap=pw;bioWrap=bio||null;load(data);if(runRules())persist();fails=0;$('vLock').hidden=true;$('app').hidden=false;$('lErr').textContent='';view=pOf(today());render();bumpIdle();autoBoot()}
+function opened(data,key,pw,bio,rec){dek=key;pwWrap=pw;bioWrap=bio||null;recWrap=rec||null;load(data);if(runRules())persist();fails=0;$('vLock').hidden=true;$('app').hidden=false;$('lErr').textContent='';view=pOf(today());render();bumpIdle();autoBoot();ensureRec()}
 async function unlockPw(){if(Date.now()<waitUntil){$('lErr').textContent='Too many tries. Wait '+Math.ceil((waitUntil-Date.now())/1000)+' seconds.';return}$('lGo').disabled=true;$('lErr').textContent='Checking…';
-  try{const raw=readRaw(),r=await unseal(raw,$('lpw').value);opened(r.data,r.dek,r.pw,raw.bio)}
+  try{const raw=readRaw(),pw=$('lpw').value;
+    if(!raw&&legacy){const r=await unseal(legacy,pw);await newVault(pw);legacy=null;opened(r.data,dek,pwWrap,null,null);try{localStorage.removeItem('my-spending-v1')}catch(x){}toast('Your data has been moved to the new, safer format.',false)}
+    else{const r=await unseal(raw,pw);opened(r.data,r.dek,r.pw,raw.bio,raw.rec);if(r.viaRec)openPw('new')}}
   catch(e){fails++;if(fails>=3){const s=Math.min(300,5*2**(fails-3));waitUntil=Date.now()+s*1000;$('lErr').textContent='That password is not right. Wait '+s+' seconds before trying again.'}else $('lErr').textContent='That password is not right.'}$('lGo').disabled=false}
 $('lGo').onclick=unlockPw;$('lpw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();unlockPw()}});$('lockForm').addEventListener('submit',e=>{e.preventDefault();unlockPw()});
 $('lBio').onclick=async()=>{const raw=readRaw();$('lErr').textContent='';
-  try{const k=await bioOpen(raw);opened(JSON.parse(td.decode(await aesDec(k,raw))),k,raw.pw,raw.bio)}
+  try{const k=await bioOpen(raw);opened(JSON.parse(td.decode(await aesDec(k,raw))),k,raw.pw,raw.bio,raw.rec)}
   catch(e){$('lErr').textContent='Fingerprint unlock did not work. Use your password.';$('lpw').focus()}};
 $('lockNow').onclick=lock;
 function load(d){S={...blank(),...(d&&d.S||{})};E=Array.isArray(d&&d.E)?d.E:[];N=Array.isArray(d&&d.N)?d.N:[]}
@@ -189,21 +199,23 @@ function load(d){S={...blank(),...(d&&d.S||{})};E=Array.isArray(d&&d.E)?d.E:[];N
 /* ================= welcome ================= */
 $('wSet').onclick=async()=>{const a=$('w1').value,b=$('w2').value;
   if(a.length<6){$('wErr').textContent='Use at least 6 characters.';return}if(a!==b){$('wErr').textContent='The two passwords are different.';return}
-  $('wSet').disabled=true;await newVault(a);$('wSet').disabled=false;$('vWelcome').hidden=true;changed();bumpIdle();
-  if(bioAvail)toast('You can also turn on fingerprint unlock in Security, at the bottom.',false)};
+  $('wSet').disabled=true;await newVault(a);$('wSet').disabled=false;$('vWelcome').hidden=true;
+  if(legacyData){load(legacyData);legacyData=null;try{localStorage.removeItem('my-spending-v1')}catch(x){}}
+  changed();bumpIdle();await ensureRec();
+  if(bioAvail)toast('You can also turn on fingerprint unlock: More, then Backup and security.',false)};
 $('wRestore').onclick=()=>{$('vWelcome').hidden=true;openRestore(true)};
 
 /* ================= password ================= */
 function openPw(mode){$('vPw').dataset.mode=mode;$('pwErr').textContent='';['pw0','pw1','pw2'].forEach(i=>$(i).value='');
-  $('pwTitle').textContent=mode==='set'?'Choose a password':'Change password';
-  $('pwText').textContent='Your data is encrypted with it on this device and in every backup you save from now on. A forgotten password cannot be recovered.';
-  $('pwOldF').hidden=mode==='set';$('pwCancel').hidden=mode==='set';$('vPw').hidden=false}
+  $('pwTitle').textContent=mode==='set'?'Choose a password':mode==='new'?'Choose a new password':'Change password';
+  $('pwText').textContent=mode==='new'?'You are in. Choose a new password now. Your data and your recovery key stay the same.':'Your data is encrypted with it on this device and in every backup you save from now on. If you forget it, your recovery key gets you back in.';
+  $('pwOldF').hidden=mode!=='change';$('pwCancel').hidden=mode!=='change';$('vPw').hidden=false}
 $('pwBtn').onclick=()=>openPw('change');$('pwCancel').onclick=()=>{$('vPw').hidden=true};
 $('pwSave').onclick=async()=>{const mode=$('vPw').dataset.mode;
   if(mode==='change'){try{await unseal(readRaw(),$('pw0').value)}catch(e){$('pwErr').textContent='The current password is not right.';return}}
   const a=$('pw1').value;if(a.length<6){$('pwErr').textContent='Use at least 6 characters.';return}if(a!==$('pw2').value){$('pwErr').textContent='The two passwords are different.';return}
   if(dek)await setPw(a);else await newVault(a);
-  $('vPw').hidden=true;changed();bumpIdle();toast('Password saved. Save a fresh backup so it uses the new password too.',false)};
+  $('vPw').hidden=true;changed();bumpIdle();toast('Password saved. Save a fresh backup so it uses the new password too.',false);ensureRec()};
 $('idle').onchange=()=>{S.idle=+$('idle').value;changed();bumpIdle()};
 
 /* ================= backup, restore, merge ================= */
@@ -224,14 +236,14 @@ $('rfile').onchange=async()=>{const f=$('rfile').files[0];if(!f)return;$('rErr')
   if(rEnv.enc){$('rpwF').hidden=false;$('rpw').focus();$('rInfo').textContent='This backup is encrypted. Enter the password it was saved with.'}else tryRestore()};
 $('rpw').addEventListener('keydown',e=>{if(e.key==='Enter')tryRestore()});$('rpw').addEventListener('change',tryRestore);
 let rPass='';
-async function tryRestore(){if(!rEnv)return;try{rPass=$('rpw').value;const r=await unseal(rEnv,rPass);rData=r.data;rData._dek=r.dek;rData._pw=r.pw;
+async function tryRestore(){if(!rEnv)return;try{rPass=$('rpw').value;const r=await unseal(rEnv,rPass);rData=r.data;rData._dek=r.dek;rData._pw=r.pw;rData._rec=r.rec;
   const n=(rData.E||[]).length;$('rErr').textContent='';$('rInfo').textContent='Found '+n+' expense'+(n===1?'':'s')+(rEnv.created?' saved on '+new Date(rEnv.created).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'')+'.';$('rMerge').disabled=$('rReplace').disabled=false}
-  catch(e){rData=null;$('rErr').textContent=rEnv.enc?'That password does not open this backup.':'The backup could not be read.'}}
+  catch(e){rData=null;$('rErr').textContent=rEnv.enc?'That password (or recovery key) does not open this backup.':'The backup could not be read.'}}
 async function finishRestore(msg){const fromW=$('vRestore').dataset.w;$('vRestore').hidden=true;
   if(fromW&&!dek){  // a new device takes the backup's password
-    if(rData._dek){dek=rData._dek;pwWrap=rData._pw}else if(rPass.length>=6)await newVault(rPass);else{view=pOf(today());render();openPw('set');toast(msg,false);return}}
-  view=pOf(today());runRules();changed();bumpIdle();toast(msg,false)}
-$('rReplace').onclick=()=>{if(!rData)return;load(rData);finishRestore('Restored '+E.length+' expenses')};
+    if(rData._dek){dek=rData._dek;pwWrap=rData._pw;recWrap=rData._rec||null;if(rData._rec&&rkNorm(rPass).length===24)setTimeout(()=>openPw('new'),50)}else if(rPass.length>=6&&rkNorm(rPass).length!==24)await newVault(rPass);else{view=pOf(today());render();openPw('set');toast(msg,false);return}}
+  view=pOf(today());runRules();changed();bumpIdle();toast(msg,false);ensureRec()}
+$('rReplace').onclick=()=>{if(!rData)return;const keep=dek&&!$('vRestore').dataset.w?{rk:S.rk,rkOk:S.rkOk}:null;load(rData);if(keep){S.rk=keep.rk;S.rkOk=keep.rkOk}finishRestore('Restored '+E.length+' expenses')};
 $('rMerge').onclick=()=>{if(!rData)return;const before=E.length;mergeIn(rData);finishRestore('Merged: '+(E.length-before)+' new expense'+(E.length-before===1?'':'s')+' added')};
 function mergeIn(d){
   const inS={...blank(),...(d.S||{})},del={...(S.deleted||{})};
@@ -255,10 +267,37 @@ $('autoBtn').onclick=async()=>{try{
   autoErr='';if(autoOK)autoWrite(await seal({S,E,N},true))}catch(e){}renderSafe()};
 $('autoOff').onclick=async()=>{autoH=null;autoOK=false;try{await idbDo('readwrite',s=>s.delete('h'))}catch(e){}renderSafe()};
 
+/* ================= recovery key, forgot password ================= */
+async function ensureRec(force){if(!dek)return;
+  if(force||!recWrap||!S.rk){S.rk=rkMake();await setRec(S.rk);S.rkOk=false;persist();render()}
+  if(!S.rkOk)showRec('confirm')}
+function showRec(mode){$('vRec').dataset.mode=mode;$('rkCode').textContent=S.rk||'';$('rkOk').checked=false;$('rkLast').value='';$('rkErr').textContent='';
+  $('rkConfirm').hidden=mode==='view';$('rkGo').textContent=mode==='view'?'Close':'Continue';$('rkGo').disabled=mode!=='view';$('vRec').hidden=false}
+function rkCheck(){if($('vRec').dataset.mode==='view')return;$('rkGo').disabled=!($('rkOk').checked&&rkNorm($('rkLast').value).length===4)}
+$('rkOk').addEventListener('change',rkCheck);$('rkLast').addEventListener('input',rkCheck);
+$('rkGo').onclick=()=>{if($('vRec').dataset.mode!=='view'){if(rkNorm($('rkLast').value)!==rkNorm(S.rk).slice(-4)){$('rkErr').textContent='Those are not the last 4 characters. Check what you wrote down.';return}S.rkOk=true;changed();toast('Recovery key saved. Keep it somewhere safe.',false)}$('vRec').hidden=true};
+let apCb=null;
+function askPw(title,text,cb){$('apTitle').textContent=title;$('apText').textContent=text;$('apPw').value='';$('apErr').textContent='';apCb=cb;$('vAskPw').hidden=false;setTimeout(()=>$('apPw').focus(),50)}
+async function apCheck(){try{await unseal(readRaw(),$('apPw').value)}catch(e){$('apErr').textContent='That password is not right.';return}$('vAskPw').hidden=true;const cb=apCb;apCb=null;cb&&cb()}
+$('apGo').onclick=apCheck;$('apPw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apCheck()}});$('apNo').onclick=()=>{$('vAskPw').hidden=true;apCb=null};
+$('rkShow').onclick=()=>askPw('Show your recovery key','Enter your password first, so nobody else can see the key.',()=>showRec(S.rkOk?'view':'confirm'));
+$('rkNew').onclick=()=>askPw('Make a new recovery key','Your old key will stop working, and you will need to write down the new one.',()=>ensureRec(true));
+$('lForgot').onclick=()=>{const raw=readRaw()||legacy,canBio=!!(raw&&raw.bio&&bioAvail),canRec=!!(raw&&raw.rec);
+  $('rvBioF').hidden=!canBio;$('rvKeyF').hidden=!canRec;$('rvKey').value='';
+  $('rvErr').textContent=canBio||canRec?'':'This device has no recovery key or fingerprint unlock set up yet, so only the password can open it.';$('vRecover').hidden=false};
+$('rvCancel').onclick=()=>{$('vRecover').hidden=true};
+$('rvBio').onclick=async()=>{const raw=readRaw();$('rvErr').textContent='';
+  try{const k=await bioOpen(raw);$('vRecover').hidden=true;opened(JSON.parse(td.decode(await aesDec(k,raw))),k,raw.pw,raw.bio,raw.rec);openPw('new')}
+  catch(e){$('rvErr').textContent='Fingerprint did not work. Try your recovery key.'}};
+async function rvTry(){const raw=readRaw();$('rvErr').textContent='Checking…';
+  try{const k=await recOpen(raw,$('rvKey').value);$('vRecover').hidden=true;opened(JSON.parse(td.decode(await aesDec(k,raw))),k,raw.pw,raw.bio,raw.rec);openPw('new')}
+  catch(e){$('rvErr').textContent='That recovery key does not match. Check each group of 4 characters.'}}
+$('rvGo').onclick=rvTry;$('rvKey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rvTry()}});
+
 /* ================= confirm dialog ================= */
 let cFn=null;function ask(title,text,yes,fn){$('cTitle').textContent=title;$('cText').textContent=text;$('cYes').textContent=yes;cFn=fn;$('vConfirm').hidden=false}
 $('cYes').onclick=()=>{$('vConfirm').hidden=true;cFn&&cFn()};$('cNo').onclick=()=>$('vConfirm').hidden=true;
-$('wipe').onclick=()=>ask('Erase everything?','All expenses, categories, the password and fingerprint unlock are removed from this device. Backup files you saved are not touched.','Erase',async()=>{dek=null;try{localStorage.removeItem(KEY);await idbDo('readwrite',s=>s.delete('h'))}catch(e){}location.reload()});
+$('wipe').onclick=()=>ask('Erase everything?','All expenses, categories, the password and fingerprint unlock are removed from this device. Backup files you saved are not touched.','Erase',async()=>{dek=null;try{localStorage.removeItem(KEY);localStorage.removeItem('my-spending-v1');await idbDo('readwrite',s=>s.delete('h'))}catch(e){}location.reload()});
 
 /* ================= install and updates ================= */
 let installEvt=null;
@@ -267,7 +306,7 @@ const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform===
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;renderInstall()});
 addEventListener('appinstalled',()=>{installEvt=null;renderInstall()});
 function renderInstall(){
-  $('instPanel').hidden=standalone();$('instBtn').hidden=!installEvt;
+  $('instPanel').hidden=standalone()||window.top!==window.self||!(location.protocol==='https:'||location.hostname==='localhost');$('instBtn').hidden=!installEvt;
   $('inststatus').innerHTML=installEvt?'Install it so it opens like a normal app, works offline and keeps your data safely on this device.':isIOS?'On iPhone or iPad: in <b>Safari</b>, tap the <b>Share</b> button, then <b>Add to Home Screen</b>. Open it from the new icon from then on.':'In your browser menu, choose <b>Install app</b> or <b>Add to Home screen</b>. Open it from the new icon from then on.'}
 $('instBtn').onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;renderInstall()};
 if('serviceWorker' in navigator&&window.isSecureContext){
@@ -281,8 +320,6 @@ if('serviceWorker' in navigator&&window.isSecureContext){
   $('updGo').onclick=async()=>{await saveP;const reg=await navigator.serviceWorker.getRegistration();if(reg&&reg.waiting)reg.waiting.postMessage('skip');else location.reload()};
 }
 
-$('fab').onclick=()=>{$('form').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('amt').focus(),400)};
-new IntersectionObserver(es=>{for(const e of es)$('fab').hidden=e.isIntersecting}).observe($('form'));
 
 /* ================= example data ================= */
 function sampleData(){
@@ -352,7 +389,7 @@ function insights(){
   const out=[],rows=monthRows(view),tot=sum(rows),isCur=view===pOf(today());
   const prevMs=[1,2,3,4,5,6].map(k=>addM(view,-k)).filter(m=>monthRows(m).length);
   const avg=prevMs.length?sum(prevMs.map(m=>({amount:sum(monthRows(m))})))/prevMs.length:0;
-  if(isCur&&rows.length){const day=pDay(),dim=pLen(view),fixed=sum(rows.filter(e=>e.rule)),upc=upOut(view).reduce((t,x)=>t+(+x.r.amount||0),0);
+  if(isCur&&rows.length){const day=pDay(),dim=pLen(view),recN0=new Set(recurring().map(r=>r.name.toLowerCase().trim())),fixed=sum(rows.filter(e=>e.rule||recN0.has((e.note||'').toLowerCase().trim()))),upc=upOut(view).reduce((t,x)=>t+(+x.r.amount||0),0);
     if(day>=3&&day<dim){const proj=(tot-fixed)/day*dim+fixed+upc;const d=avg?Math.round((proj-avg)/avg*100):null;
       out.push({k:d>10?'bad':d<-10?'good':'',t:'On track for '+money(proj,0),s:'At this pace, by the end of '+(MS()===1?mName(view):'this pay month')+'.'+(d!==null?' That is '+Math.abs(d)+'% '+(d>=0?'above':'below')+' your average month ('+money(avg,0)+').':'')})}}
   else if(avg&&tot){const d=Math.round((tot-avg)/avg*100);out.push({k:d>10?'bad':d<-10?'good':'',t:(d>=0?'+':'')+d+'% vs your average',s:money(tot,0)+' compared with an average month of '+money(avg,0)+'.'})}
@@ -385,6 +422,7 @@ function insights(){
   if(wt>0){const i=wd.indexOf(Math.max(...wd)),share=wd[i]/wt;if(share>=.2){const nm=['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'][i];out.push({k:'',t:'You spend most on '+nm,s:Math.round(share*100)+'% of day-to-day spending in the last 90 days falls on '+nm+'.'})}}
   const big=rows.filter(e=>!recN.has((e.note||'').toLowerCase().trim())).sort((a,b)=>b.amount-a.amount)[0];
   if(big)out.push({k:'',t:'Biggest one-off: '+money(+big.amount,0),s:(big.note||cById(big.cat).name)+' on '+new Date(big.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long'})+'.'});
+  if(dek&&S.rk&&!S.rkOk)out.push({k:'bad',t:'Save your recovery key',s:'Without it, a forgotten password means your data is lost for good. Open More, then Backup and security.'});
   const lb=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
   if((E.length||N.length)&&!autoOK&&(lb===null||lb>=7))out.push({k:'bad',t:lb===null?'No backup yet':'Last backup '+lb+' days ago',s:'Save a backup file so a broken or lost device does not cost you your records.'});
   return out;
@@ -429,7 +467,7 @@ function render(){
   $('trend').innerHTML=ms.map((x,i)=>'<button type="button" class="col'+(x===view?' on':'')+'" data-m="'+x+'" title="'+esc(pName(x,true))+': '+esc(money(vals[i],0))+'"><small>'+(vals[i]?esc(vals[i]>=1000?SYM[S.currency]+(vals[i]/1000).toFixed(1)+'k':money(vals[i],0)):'')+'</small><i style="height:'+(vals[i]/mx*85)+'%"></i></button>').join('')+(av?'<div class="avg" style="bottom:'+(av/mx*85*0.01*100)+'%"><span>avg '+esc(money(av,0))+'</span></div>':'');
   $('tlab').innerHTML=ms.map(x=>'<span>'+esc(mName(x).slice(0,3))+'</span>').join('');
   $('clearsample').hidden=!E.concat(N).some(e=>e.sample);
-  fillCats();renderGroups();renderRules();renderGoals();renderMoney(rows);renderPrefs();renderPay();renderCal(rows);renderLimits(rows);renderYear();renderSafe();
+  fillCats();renderGroups();renderRules();renderMore();renderGoals();renderMoney(rows);renderPrefs();renderPay();renderCal(rows);renderLimits(rows);renderYear();renderSafe();
 }
 function renderCal(rows){
   const a0=pStart(view),b0=pEnd(view),first=(new Date(a0+'T12:00').getDay()+6)%7,byD={};
@@ -473,6 +511,8 @@ function renderSafe(){
   $('lockNow').hidden=!dek;$('idle').disabled=!dek;
   $('biostatus').innerHTML=!bioAvail?'This device has no fingerprint or face unlock that the browser can use. Your password protects everything.':bioWrap?'<span class="ok">On for this device.</span> Your password still works too. Turn it on separately on each device.':'Unlock with your fingerprint or face instead of typing the password. Your fingerprint never leaves this device.';
   $('bioBtn').hidden=!bioAvail;$('bioBtn').textContent=bioWrap?'Turn off fingerprint unlock':'Turn on fingerprint unlock';
+  $('rkstatus').innerHTML=!S.rk?'Made when you set your password. It is the only way back in if you forget your password.':S.rkOk?'<span class="ok">Saved.</span> Keep it somewhere safe, away from this device. It is the only way back in if you forget your password.':'<span class="warn">Not saved yet.</span> Without it, a forgotten password means your data is lost for good.';
+  $('rkShow').hidden=!S.rk;$('rkNew').hidden=!S.rk;
 }
 function fillCats(){
   const keep=$('cat').value;
@@ -699,7 +739,7 @@ function ncIconGuess(){if(ncIconManual)return;const n=$('ncname').value.trim();c
 $('ncicon').onclick=()=>pickIcon(ic=>{$('ncicon').textContent=ic;ncIconManual=true});
 function ncGuess(){if(ncManual){ncIconGuess();return}const g=guessGroup($('ncname').value);$('ncgroup').value=g||'other';$('nchint').innerHTML=g?'Suggested group: <b>'+esc(gById(g).name)+'</b>':($('ncname').value.trim()?'No close match, so it goes in Other. Pick a group if you like.':'');ncIconGuess()}
 $('ncname').addEventListener('input',ncGuess);$('ncgroup').addEventListener('change',()=>{ncManual=true;$('nchint').textContent='';ncIconGuess()});
-function resetForm(){editing=null;catTouched=false;ncManual=false;ncIconManual=false;tilesAll=false;repDayManual=false;$('repwrap').hidden=false;$('repbox').hidden=true;$('repnF').hidden=true;$('form').reset();$('date').value=today();$('ftitle').textContent='Add an expense';$('save').textContent='Add expense';$('cancel').hidden=true;$('fdel').hidden=true;$('newbox').hidden=true;document.querySelectorAll('tr.er.on').forEach(r=>r.classList.remove('on'));$('cat').value='groc';setMode('out');curPay=payOf(S.payDef)?S.payDef:((S.pays||[])[0]||{}).id;payTouched=false;renderPay();$('calcv').textContent='';$('hint').textContent='Type what it was and the category is picked for you.';$('sugg').hidden=true}
+function resetForm(){if(editFrom){const b=editFrom;editFrom=null;show(b)}editing=null;catTouched=false;ncManual=false;ncIconManual=false;tilesAll=false;repDayManual=false;$('repwrap').hidden=false;$('repbox').hidden=true;$('repnF').hidden=true;$('form').reset();$('date').value=today();$('ftitle').textContent='Add an expense';$('save').textContent='Add expense';$('cancel').hidden=true;$('fdel').hidden=true;$('newbox').hidden=true;document.querySelectorAll('tr.er.on').forEach(r=>r.classList.remove('on'));$('cat').value='groc';setMode('out');curPay=payOf(S.payDef)?S.payDef:((S.pays||[])[0]||{}).id;payTouched=false;renderPay();$('calcv').textContent='';$('hint').textContent='Type what it was and the category is picked for you.';$('sugg').hidden=true}
 function saveExpense(){
   const amount=Math.round(calc($('amt').value)*100)/100;
   if(!(amount>0)||amount>1e9){$('hint').innerHTML='<span class="warn">Enter an amount above zero first.</span>';$('amt').focus();return}
@@ -797,14 +837,15 @@ function startEdit(id){let e=E.find(x=>x.id===id),isIn=false;if(!e){e=N.find(x=>
   $('amt').value=e.amount;$('date').value=e.date;$('note').value=e.note||'';if(isIn)incCat=e.cat;else $('cat').value=cById(e.cat).id;curPay=e.pay&&payOf(e.pay)?e.pay:curPay;payTouched=true;renderPay();$('calcv').textContent='';updHint();if(e.rule)$('hint').innerHTML+=' · 🔁 one month of a regular '+(isIn?'income':'payment')+': changes here affect this month only';
   $('ftitle').textContent=isIn?'Change income':'Change expense';$('save').textContent='Save changes';$('cancel').hidden=false;$('fdel').hidden=false;
   document.querySelectorAll('tr.er').forEach(r=>r.classList.toggle('on',r.dataset.row===id));
-  $('form').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>{try{$('amt').focus({preventScroll:true})}catch(x){}},400)}
+  if(tab!=='add')editFrom=tab;show('add')}
 function delExpense(id){let e=E.find(x=>x.id===id),isIn=false;if(!e){e=N.find(x=>x.id===id);isIn=!!e}if(!e)return;lastDel={...e,_in:isIn};if(isIn)N=N.filter(x=>x.id!==e.id);else E=E.filter(x=>x.id!==e.id);S.deleted[e.id]=Date.now();pruneDeleted();if(editing===id)resetForm();changed();toast('Deleted '+(e.note||'expense'),true)}
 $('fdel').onclick=()=>{if(editing)delExpense(editing)};
 document.addEventListener('keydown',ev=>{const r=ev.target.closest&&ev.target.closest('tr[data-row]');if(r&&ev.key==='Enter'){ev.preventDefault();startEdit(r.dataset.row)}});
 document.addEventListener('click',ev=>{const row=ev.target.closest('tr[data-row]');if(row&&!ev.target.closest('button')){startEdit(row.dataset.row);return}
   const t=ev.target.closest('button');if(!t)return;
+  if(t.dataset.tab){if(editing&&t.dataset.tab!=='add')resetForm();show(t.dataset.tab,t.dataset.sub||'');return}
   if(t.dataset.sg){useSugg(+t.dataset.sg);return}
-  if(t.dataset.mode){if(t.dataset.go)resetForm();catTouched=false;setMode(t.dataset.mode);if(t.dataset.go){$('form').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>{try{$('amt').focus({preventScroll:true})}catch(x){}},400)}return}
+  if(t.dataset.mode){if(t.dataset.go)resetForm();catTouched=false;setMode(t.dataset.mode);if(t.dataset.go)show('add');return}
   if(t.dataset.it){incCat=t.dataset.it;catTouched=true;updHint();return}
   if(t.dataset.pay){curPay=t.dataset.pay;payTouched=true;renderPay();return}
   if(t.dataset.op){const a=$('amt');a.value=a.value.trim()+t.dataset.op;a.dispatchEvent(new Event('input'));try{a.focus()}catch(x){}return}
@@ -821,7 +862,7 @@ document.addEventListener('click',ev=>{const row=ev.target.closest('tr[data-row]
   if(t.dataset.ic){$('vIcon').hidden=true;const cb=icCb;icCb=null;cb&&cb(t.dataset.ic);return}
   if(t.dataset.ci){const id=t.dataset.ci;pickIcon(ic=>{S.icons={...(S.icons||{}),[id]:ic};S.su=Date.now();changed()});return}
   if(t.dataset.m){view=t.dataset.m;dayF=null;render();return}
-  if(t.dataset.day){dayF=dayF===t.dataset.day?null:t.dataset.day;render();$('listh').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(t.dataset.day){dayF=dayF===t.dataset.day?null:t.dataset.day;render();show('list');return}
   if(t.dataset.allm){dayF=null;render();return}
   if(t.dataset.del)delExpense(t.dataset.del);
   if(t.dataset.ed)startEdit(t.dataset.ed);
@@ -843,8 +884,23 @@ $('prev').onclick=()=>{view=addM(view,-1);render()};$('next').onclick=()=>{view=
 $('cur').onchange=()=>{S.currency=$('cur').value;S.su=Date.now();changed()};
 $('addg').onclick=()=>{const n=$('ngname').value.trim().slice(0,30);if(!n||groups().some(g=>g.name.toLowerCase()===n.toLowerCase()))return;S.groups=(S.groups||[]).concat({id:'g_'+newId(),name:n,color:PAL[(S.groups||[]).length%PAL.length],custom:true});S.su=Date.now();$('ngname').value='';changed()};
 
-$('fab').onclick=()=>{$('form').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('amt').focus(),400)};
-try{new IntersectionObserver(es=>{for(const e of es)$('fab').hidden=e.isIntersecting}).observe($('form'))}catch(e){}
+/* ================= screens and the bottom bar ================= */
+let tab='home',sub='',editFrom=null;
+function show(t,s2,noHist){tab=t;sub=s2||'';
+  document.querySelectorAll('[data-scr]').forEach(el=>{el.hidden=el.dataset.scr!==t||(t==='more'&&(el.dataset.sub||'')!==sub)});
+  document.querySelectorAll('#tabbar button').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  $('monnav').hidden=t==='add'||t==='more';
+  if(!noHist){const h='#'+t+(sub?'-'+sub:'');if(location.hash!==h){try{history.pushState(null,'',h)}catch(e){try{location.hash=h}catch(x){}}}}
+  try{window.scrollTo(0,0)}catch(e){}
+  if(t==='more')renderMore();
+  if(t==='add'&&!editing)setTimeout(()=>{try{$('amt').focus({preventScroll:true})}catch(e){}},60)}
+function fromHash(){const m=(location.hash||'').slice(1).split('-'),t=['home','add','list','stats','more'].includes(m[0])?m[0]:'home';if(editing&&t!=='add'){editFrom=null;resetForm()}show(t,t==='more'?m[1]||'':'',true)}
+addEventListener('popstate',fromHash);addEventListener('hashchange',fromHash);
+function renderMore(){const g=(S.goals||[]).length,r=(S.rules||[]).filter(x=>!x.stopped&&!ruleDone(x)).length,c=(S.custom||[]).length,lb=S.lastBackup;
+  const items=[['goals','🎯','Savings goals',g?g+' goal'+(g===1?'':'s'):'Save up for a holiday, a car…'],['rules','🔁','Regular payments',r?r+' active':'Rent, salary, subscriptions'],['groups','🗂️','Groups and categories',c?c+' categor'+(c===1?'y':'ies')+' of your own':'Icons, groups and your own categories'],
+    ['prefs','🏦','Import and preferences','Bank statements, payday, how you pay'],['data','🔒','Backup and security',dek&&S.rk&&!S.rkOk?'⚠️ Save your recovery key':lb?'Last backup '+new Date(lb).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'⚠️ No backup yet']];
+  $('mtiles').innerHTML=items.map(([id,ic,t,d])=>'<button type="button" class="mtile" data-tab="more" data-sub="'+id+'"><span class="ic">'+ic+'</span><span><b>'+esc(t)+'</b><small>'+esc(d)+'</small></span><span aria-hidden="true">›</span></button>').join('')}
+
 /* ================= start ================= */
 async function boot(){
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -853,8 +909,11 @@ async function boot(){
   if(!storageOK)toast('This browser is blocking storage. Turn off private browsing, or use Chrome, Edge, Safari or Firefox.',false);
   if(!cryptoOK){$('w1').disabled=$('w2').disabled=$('wSet').disabled=true;$('wErr').textContent='Encryption is not available here. Open the app from its https:// address.'}
   await bioCheck();
+  fromHash();
   const raw=readRaw();
-  if(!raw){$('vWelcome').hidden=false;return}
+  if(!raw){let old=null;try{old=JSON.parse(localStorage.getItem('my-spending-v1')||'null')}catch(e){}
+    if(old&&old.app==='my-spending'){if(old.enc){legacy=old;$('app').hidden=true;showLock();$('lErr').textContent='New version: enter your password once to move your data to the safer format.';return}legacyData=old.data}
+    $('vWelcome').hidden=false;return}
   $('app').hidden=true;showLock();
 }
 boot();
