@@ -1,13 +1,13 @@
 {
- "name": "My Spending",
- "short_name": "Spending",
- "description": "Private, offline spending tracker",
+ "name": "Budget In Control",
+ "short_name": "InControl",
+ "description": "Private, offline budget and spending tracker",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "any",
  "background_color": "#ffffff",
- "theme_color": "#e4002b",
+ "theme_color": "#e1f5ee",
  "icons": [
   {
    "src": "icon-192.png",

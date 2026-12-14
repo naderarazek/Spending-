@@ -3,20 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e4002b">
+<meta name="theme-color" content="#e1f5ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1513" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Spending">
+<meta name="apple-mobile-web-app-title" content="InControl">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<title>My Spending</title>
+<title>Budget In Control</title>
 <style>
-:root{color-scheme:light dark;--bg:#fff;--ink:#111;--mute:#666;--line:#111;--soft:#e4e4e4;--panel:#f4f4f4;--red:#e4002b;--green:#1a8a5c;--field:#fff}
-@media(prefers-color-scheme:dark){:root{--bg:#0e0e0e;--ink:#f2f2f2;--mute:#9a9a9a;--line:#eee;--soft:#2a2a2a;--panel:#181818;--field:#111;--green:#3cc48a}}
+:root{color-scheme:light;--bg:#fff;--ink:#1f2a27;--mute:#5d6a66;--line:#d3e2dc;--soft:#e8f0ed;--panel:#f3f8f6;--field:#fff;--red:#c2412d;--green:#14805a;--amber:#b7791f;--acc:#0f6e56;--acc2:#1d9e75;--accbg:#0f6e56;--accbgh:#0b5a46;--mint:#e1f5ee;--mintink:#085041;--gold:#c98a2b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1513;--ink:#eef4f2;--mute:#9db0aa;--line:#2c3d37;--soft:#1f2b27;--panel:#161f1c;--field:#121a17;--red:#f0846e;--green:#5dcaa5;--amber:#efb35a;--acc:#5dcaa5;--acc2:#2fb487;--accbg:#17805f;--accbgh:#1d9e75;--mint:#123a30;--mintink:#c4efdf}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1513;--ink:#eef4f2;--mute:#9db0aa;--line:#2c3d37;--soft:#1f2b27;--panel:#161f1c;--field:#121a17;--red:#f0846e;--green:#5dcaa5;--amber:#efb35a;--acc:#5dcaa5;--acc2:#2fb487;--accbg:#17805f;--accbgh:#1d9e75;--mint:#123a30;--mintink:#c4efdf}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
@@ -232,13 +234,141 @@ header.band{padding-top:max(clamp(20px,3vw,36px),env(safe-area-inset-top,0px))}
 .homeg .pie{grid-template-columns:minmax(140px,200px) minmax(0,1fr)}
 @media(max-width:860px){.homeg{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){h1{font-size:30px}header .top{gap:8px 12px;padding-bottom:10px;align-items:center}header .ctl button{min-height:40px;padding:4px 12px}.lt{display:none}.mon{min-width:8.5em}.homeg .pie{grid-template-columns:minmax(0,1fr)}}
+
+/* ===== Budget In Control look: soft and bright ===== */
+header.band{border-top:0}
+.top{border-bottom:1px solid var(--line)}
+h1,h2,.total,.fig b,.mleft,.donut .c b,.row .amt,.g h3{font-weight:700}
+button{border:1.5px solid var(--line);border-radius:12px;background:var(--field)}
+button:hover{background:var(--panel)}
+button.go{background:var(--accbg);border-color:var(--accbg);color:#fff}
+button.go:hover{background:var(--accbgh);border-color:var(--accbgh)}
+button.link{border:0;background:none;border-radius:6px}
+button.danger{background:var(--red);border-color:var(--red);color:#fff}
+button.danger:hover{background:var(--red);filter:brightness(.92)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-offset:1px}
+input,select{border:1.5px solid var(--line);border-radius:12px}
+input:focus,select:focus{border-color:var(--acc)}
+.panel{border-top:0;border-radius:18px}
+.box{border:1px solid var(--line);border-top:0;border-radius:24px;box-shadow:0 12px 40px rgba(0,0,0,.14)}
+.seg{border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+.seg button{border-radius:0}
+.seg button.on{background:var(--accbg);color:#fff}
+.pchip.sel,.tile.sel{border:2.5px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--field))}
+.tile{border-color:var(--line);border-radius:14px}
+.newcat,.repbox{border-left:3px solid var(--acc)}
+.rep input{accent-color:var(--acc2)}
+.col i{border-radius:5px 5px 0 0}
+.col.on i{background:var(--acc2)}
+.col:hover i{outline:2px solid var(--acc)}
+.trend{border-bottom:1.5px solid var(--line)}
+th{border-bottom:1.5px solid var(--line)}
+tr.er:focus-visible{outline:3px solid var(--acc2)}
+tr.er.on td{background:color-mix(in srgb,var(--acc) 12%,var(--bg))}
+.money{border:1px solid var(--line);border-radius:16px;background:var(--bg);margin-bottom:0}
+.mleft{border-top:1px solid var(--line)}
+.in{border:0;border-radius:14px;background:var(--bg)}
+.in.good{background:color-mix(in srgb,var(--green) 12%,var(--bg))}
+.in.bad{background:color-mix(in srgb,var(--amber) 15%,var(--bg))}
+.goal{border-top:0;border-radius:18px}
+.goal .bar,.goal .bar i,.lim .bar,.lim .bar i{border-radius:6px}
+.goal .bar{overflow:hidden}
+.yr .bars i{border-radius:4px}
+.mtile{border:1px solid var(--line);border-radius:18px}
+.tabbar{border-top:1px solid var(--line)}
+.tabbar button{border-radius:0}
+.tabbar button.on{color:var(--acc)}
+.toast{border-radius:14px}
+.cal button{border-radius:9px;border-color:var(--soft)}
+.cal button.sel{outline:3px solid var(--acc)}
+.cal button.today{border:2px solid var(--acc)}
+.empty{border-radius:16px;border-color:var(--line)}
+.dot,.chip i{border-radius:50%}
+.g{border-top-width:4px;border-radius:0}
+.rk{border:2px dashed var(--acc);border-radius:16px;background:var(--mint);color:var(--mintink)}
+.rkwarn{border-left:0;border-radius:14px;background:color-mix(in srgb,var(--amber) 16%,var(--bg))}
+.ok{color:var(--green)}.warn{color:var(--red)}
+@media(min-width:900px){.tabbar{border-right:1px solid var(--line)}}
+/* brand */
+.logo{display:block}.logo svg{width:100%;height:100%;display:block}
+.brand{display:flex;align-items:center;gap:12px;font-size:clamp(24px,4vw,34px);letter-spacing:-.01em}
+.brand .logo{width:46px;height:46px;border-radius:13px;background:var(--mint);padding:3px;flex:none}
+@media(max-width:600px){.brand{font-size:21px;gap:8px}.brand .logo{width:36px;height:36px;border-radius:10px;padding:2px}}
+/* home */
+.homev{display:block}
+.hero{background:var(--mint);color:var(--mintink);border-radius:26px;padding:20px 22px 18px;position:relative;overflow:hidden}
+.hero .hl{font-size:15px;font-weight:600;padding-right:70px}
+.hero .hbig{font-size:clamp(46px,13vw,68px);font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;padding-right:56px}
+.hero .hs{font-size:15px;opacity:.9}
+.hbar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--bg) 75%,transparent);margin:14px 0 8px;overflow:hidden}
+.hbar i{display:block;height:100%;border-radius:5px;background:var(--acc2);transition:width .6s ease-out}
+.hbar.amber i{background:#e0a13a}
+.hero .hs2{font-size:14px;font-weight:600}
+.hero .hlink{color:var(--mintink);padding:0;font-size:14px;font-weight:600}
+.hlogo{position:absolute;right:12px;top:10px;width:76px;height:76px;transform-origin:50% 90%}
+.hcoin{position:absolute;right:42px;top:8px;font-size:20px;opacity:0;pointer-events:none}
+.friend{background:color-mix(in srgb,#f5b83a 18%,var(--bg));border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;font-size:15px;margin-top:12px}
+.friend .fi{font-size:20px;line-height:1.2}
+.sh{font-size:18px;margin:24px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.sh .link{font-size:15px;color:var(--acc);text-decoration:none;font-weight:600}
+.t3{display:grid;grid-template-columns:minmax(6em,9em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.t3 .b{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
+.t3 .b i{display:block;height:100%;border-radius:6px}
+.t3 b{white-space:nowrap}
+.rc{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 2px;min-height:0;background:none;border:0;border-bottom:1px solid var(--soft);border-radius:0;font-weight:400}
+.rc:hover{background:var(--panel)}
+.rc .ci{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px}
+.rc small{display:block;color:var(--mute);font-size:13px}
+.rc b{white-space:nowrap;font-weight:700}
+details.tips{background:var(--panel);border-radius:16px;margin-top:14px}
+details.tips summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:flex;gap:8px;align-items:center;min-height:52px}
+details.tips summary::-webkit-details-marker{display:none}
+details.tips summary::after{content:'›';margin-left:auto;font-size:22px;color:var(--mute);transition:transform .2s}
+details.tips[open] summary::after{transform:rotate(90deg)}
+details.tips>div{padding:0 12px 12px}
+details.tips .ins{margin-top:0}
+details.tips.t1{background:color-mix(in srgb,#f5b83a 16%,var(--bg))}
+/* tour, tick, delete */
+.tour{text-align:center;position:relative;padding-top:46px}
+.tskip,.tback{position:absolute;top:10px}.tskip{right:12px}.tback{left:12px}
+.tic{width:124px;height:124px;border-radius:34px;background:var(--mint);margin:6px auto 18px;display:flex;align-items:center;justify-content:center;font-size:58px;line-height:1}
+.tic .logo{width:108px;height:108px}
+.tic.sm{width:84px;height:84px;border-radius:24px;margin:0 auto 10px}.tic.sm .logo{width:74px;height:74px}
+.tour h2{font-size:24px}
+.tour p{font-size:16px;min-height:4.8em;color:var(--mute)}
+.tdots{display:flex;gap:6px;justify-content:center;margin:6px 0 18px}
+.tdots i{width:8px;height:8px;border-radius:4px;background:var(--line);transition:width .2s}
+.tdots i.on{width:22px;background:var(--acc2)}
+.tick{position:fixed;left:50%;top:45%;width:104px;height:104px;border-radius:50%;background:var(--acc2);color:#fff;display:flex;align-items:center;justify-content:center;z-index:45;pointer-events:none;transform:translate(-50%,-50%) scale(0);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.opt{display:block;width:100%;text-align:left;padding:14px 16px;margin:0 0 10px;border-radius:16px;font-weight:400}
+.opt b{display:block;font-size:17px}
+.opt small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.opt.dz b{color:var(--red)}
+.rkbtns{justify-content:center;margin:-4px 0 6px}
+.delp{border:1.5px solid color-mix(in srgb,var(--red) 35%,var(--line))}
+.lockb{text-align:center}.lockb .fld,.lockb .err{text-align:left}
+/* animations */
+@keyframes jig{0%,100%{transform:rotate(0)}20%{transform:rotate(-10deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(2deg)}}
+.jig{animation:jig .55s ease-out}
+@keyframes drop{0%{transform:translateY(-40px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateY(16px);opacity:0}}
+.hcoin.drop{animation:drop .45s ease-in}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(0);opacity:0}40%{transform:translate(-50%,-50%) scale(1.12);opacity:1}60%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.tick.pop{animation:pop .9s ease-out forwards}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.fade{animation:fade .18s ease-out}
+@keyframes gy{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes gx{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.grow .col i{animation:gy .5s ease-out;transform-origin:bottom}
+.grow .yr .bars i,.grow .lim .bar i,.grow .t3 .b i{animation:gx .55s ease-out;transform-origin:left}
+.grow .donut svg{animation:fade .5s ease-out}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{.panel form,#form,button{display:none}}
 </style>
 </head>
 <body>
 
 <header class="band"><div class="wrap top">
-  <h1>My spending</h1>
+  <h1 class="brand"><span class="logo" aria-hidden="true"></span><span>Budget In Control</span></h1>
   <div class="ctl">
     <span class="ctl" id="monnav"><button id="prev" aria-label="Previous month">‹</button><span class="mon" id="mon"></span><button id="next" aria-label="Next month">›</button></span>
     <button id="lockNow" class="lockbtn" title="Lock now" aria-label="Lock now">🔒<span class="lt"> Lock</span></button>
@@ -246,21 +376,22 @@ header.band{padding-top:max(clamp(20px,3vw,36px),env(safe-area-inset-top,0px))}
 </div></header>
 
 <main id="app">
-<section class="band" data-scr="home"><div class="wrap homeg">
-  <div>
-    <div class="big"><span class="total" id="total">£0</span><span id="chg"></span></div>
-    <div class="figs" id="figs"></div>
-    <div class="money" id="money"></div>
+<section class="band" data-scr="home"><div class="wrap narrow homev">
+  <div class="hero" id="hero">
+    <span class="logo hlogo" id="heroLogo" aria-hidden="true"></span><span class="hcoin" id="heroCoin" aria-hidden="true">🪙</span>
+    <div class="hl" id="heroL">Spent this month</div>
+    <div class="hbig" id="heroBig">0</div>
+    <div class="hs" id="heroS"></div>
+    <div class="hbar" id="heroBarW" hidden><i id="heroBar"></i></div>
+    <div class="hs2" id="heroS2"></div>
   </div>
-  <div class="pie">
-      <div class="donut" id="donut"></div>
-      <div id="rows"></div>
-    </div>
-</div></section>
-
-<section class="band" data-scr="home" style="padding-top:0"><div class="wrap">
-  <h2>What stands out</h2>
-  <div class="ins" id="ins"></div>
+  <div class="friend" id="friend" hidden></div>
+  <h2 class="sh">Top this month</h2>
+  <div id="top3"></div>
+  <h2 class="sh">Recent <button type="button" class="link" data-tab="list">See all</button></h2>
+  <div id="recent"></div>
+  <details class="tips t1" id="tipsBox"><summary id="tipsSum">💡 Tips for you</summary><div><div class="ins" id="ins"></div></div></details>
+  <details class="tips"><summary>💶 Money in and out</summary><div><div class="money" id="money"></div></div></details>
 </div></section>
 
 <section class="band" data-scr="add"><div class="wrap narrow">
@@ -308,6 +439,20 @@ header.band{padding-top:max(clamp(20px,3vw,36px),env(safe-area-inset-top,0px))}
 </div></section>
 
 <section class="band" data-scr="stats"><div class="wrap">
+  <h2>Where it went</h2>
+  <div class="homeg">
+    <div>
+      <div class="big"><span class="total" id="total">0</span><span id="chg"></span></div>
+      <div class="figs" id="figs"></div>
+    </div>
+    <div class="pie">
+      <div class="donut" id="donut"></div>
+      <div id="rows"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" data-scr="stats" style="padding-top:0"><div class="wrap">
     <h2>Last 12 months</h2>
     <div class="trendbox"><div class="trend" id="trend"></div></div><div class="tlab" id="tlab"></div>
     <p class="note">Tap a bar to open that month. The dashed line is your average month.</p>
@@ -334,7 +479,7 @@ header.band{padding-top:max(clamp(20px,3vw,36px),env(safe-area-inset-top,0px))}
 <section class="band" data-scr="stats" style="padding-top:0"><div class="wrap">
   <h2 id="yrh">This year against last year</h2>
   <p class="note" id="yrsum" style="margin:-4px 0 14px;font-size:16px"></p>
-  <div class="yrkey"><span><i style="background:var(--mute)"></i><b id="yk0"></b></span><span><i style="background:var(--red)"></i><b id="yk1"></b></span></div>
+  <div class="yrkey"><span><i style="background:var(--mute)"></i><b id="yk0"></b></span><span><i style="background:var(--acc2)"></i><b id="yk1"></b></span></div>
   <div id="year"></div>
 </div></section>
 
@@ -373,6 +518,8 @@ header.band{padding-top:max(clamp(20px,3vw,36px),env(safe-area-inset-top,0px))}
     <div class="panel"><h3>Import from your bank</h3><p>Open a statement downloaded from your online banking (CSV, OFX or QIF). It is read on this device only, and you check everything before it is added.</p><div class="ctl"><button type="button" class="go" id="impBtn">Open a statement file</button></div></div>
     <div class="panel"><h3>Preferences</h3>
       <div class="fld"><label for="cur">Currency</label><select id="cur"><option value="EUR">€ Euro (EUR)</option><option value="GBP">£ Pound (GBP)</option><option value="USD">$ Dollar (USD)</option></select></div>
+      <div class="fld"><label for="theme">Colours</label><select id="theme"><option value="auto">Match my device (light or dark)</option><option value="light">Always light</option><option value="dark">Always dark</option></select></div>
+      <label class="rep"><input type="checkbox" id="friendOn"> Show friendly messages and tips</label>
       <div class="fld"><label for="mstart">My month starts on</label><select id="mstart"></select></div>
       <p style="margin-top:-6px">Choose your payday, for example the 25th, so each month runs from payday to payday.</p>
       <h3>How you pay</h3><ul class="plist" id="paylist"></ul>
@@ -392,16 +539,17 @@ header.band{padding-top:max(clamp(20px,3vw,36px),env(safe-area-inset-top,0px))}
     <div class="panel"><h3>🔑 Recovery key</h3><p id="rkstatus"></p><div class="ctl"><button type="button" id="rkShow">Show my recovery key</button><button type="button" class="link" id="rkNew">Make a new key</button></div></div>
     <div class="panel"><h3>Backup</h3><p id="bkstatus"></p><div class="ctl"><button class="go" id="backup">Save a backup file</button></div></div>
     <div class="panel"><h3>Restore or move devices</h3><p>Open a backup file from this or another device. You can merge it with what's here or replace everything.</p><div class="ctl"><button id="restore">Open a backup file</button></div></div>
+    <div class="panel delp"><h3>Delete data</h3><p>Clear the expenses and income you've entered but keep your password and settings, or erase everything and start again as new.</p><div class="ctl"><button type="button" class="danger" id="delBtn">Delete data…</button></div></div>
     <div class="panel" id="autoPanel"><h3>Automatic backup</h3><p id="autostatus"></p><div class="ctl"><button id="autoBtn">Choose backup file</button><button class="link" id="autoOff" hidden>Turn off</button></div></div>
   </div>
-  <div class="ctl" style="margin-top:16px"><button class="link" id="export">Export spreadsheet (CSV, not encrypted)</button><button class="link" id="clearsample" hidden>Remove example entries</button><button class="link" id="wipe">Erase all data on this device</button></div>
+  <div class="ctl" style="margin-top:16px"><button class="link" id="export">Export spreadsheet (CSV, not encrypted)</button><button class="link" id="clearsample" hidden>Remove example entries</button></div>
   <p class="note">Everything stays on this device. The app works with no internet, and it is blocked from sending your data anywhere.</p>
 </div></section>
 </main>
 
 <nav class="tabbar" id="tabbar" aria-label="Screens">
   <button type="button" data-tab="home" class="on"><span aria-hidden="true">🏠</span>Home</button>
-  <button type="button" data-tab="add"><span aria-hidden="true">➕</span>Add</button>
+  <button type="button" data-tab="add"><span aria-hidden="true">🧾</span>Add</button>
   <button type="button" data-tab="list"><span aria-hidden="true">📋</span>Expenses</button>
   <button type="button" data-tab="stats"><span aria-hidden="true">📊</span>Stats</button>
   <button type="button" data-tab="more"><span aria-hidden="true">☰</span>More</button>
@@ -412,20 +560,22 @@ header.band{padding-top:max(clamp(20px,3vw,36px),env(safe-area-inset-top,0px))}
 
 <!-- full-screen dialogs -->
 <div class="veil" id="vWelcome" hidden><div class="box">
-  <h2>Welcome</h2>
-  <p>Your spending is stored only on this device. Choose a password: everything is encrypted with it, so nobody else using this device can read your spending.</p>
+  <div class="tic sm"><span class="logo"></span></div>
+  <h2>Choose your password</h2>
+  <p>Your spending is stored only on this device and locked with this password, so nobody else using the device can read it.</p>
   <div class="fld"><label for="w1">Password</label><input id="w1" type="password" autocomplete="new-password"></div>
   <div class="fld"><label for="w2">Repeat password</label><input id="w2" type="password" autocomplete="new-password"></div>
   <p class="err" id="wErr"></p>
-  <p style="font-size:14px">There is no way to recover a forgotten password. Write it down somewhere safe.</p>
+  <p style="font-size:14px">Next you'll get a recovery key. It's your way back in if you ever forget the password.</p>
   <div class="ctl"><button class="go" id="wSet">Set password and start</button></div>
   <p style="margin:16px 0 0;font-size:14px">Already use this on another device, or the single-file version? <button class="link" id="wRestore" style="padding:0">Open a backup file</button></p>
 </div></div>
 
-<div class="veil" id="vLock" hidden><div class="box">
-  <h2>Locked</h2>
-  <p>Unlock to open your spending.</p>
-  <button type="button" class="go" id="lBio" hidden style="width:100%">Unlock with fingerprint</button>
+<div class="veil" id="vLock" hidden><div class="box lockb">
+  <div class="tic sm"><span class="logo"></span></div>
+  <h2>Welcome back</h2>
+  <p id="lMsg">Unlock to open your budget.</p>
+  <button type="button" class="go" id="lBio" hidden style="width:100%;min-height:54px;font-size:17px">👆 Unlock with fingerprint</button>
   <p id="lOr" hidden style="text-align:center;margin:12px 0">or use your password</p>
   <form id="lockForm"><div class="fld"><label for="lpw">Password</label><input id="lpw" type="password" autocomplete="current-password"></div>
   <p class="err" id="lErr"></p>
@@ -460,6 +610,8 @@ header.band{padding-top:max(clamp(20px,3vw,36px),env(safe-area-inset-top,0px))}
   <h2>🔑 Your recovery key</h2>
   <p class="rkwarn"><b>Very important:</b> this key is the only way to get your data back if you forget your password. Nobody else can recover it for you, not even the people who made this app.</p>
   <div class="rk" id="rkCode"></div>
+  <div class="ctl rkbtns"><button type="button" id="rkCopy">📋 Copy</button><button type="button" id="rkPic">🖼️ Save as picture</button></div>
+  <p class="note" style="text-align:center;margin:0 0 12px;font-size:13px">If your phone backs up photos to the cloud (for example Google Photos), a saved picture goes there too.</p>
   <ul class="rktips"><li>Write it on paper or print it, and keep it somewhere safe at home.</li><li>Or keep a photo of it somewhere other than this phone.</li><li>Never share it: anyone with this key and your device can open your data.</li></ul>
   <div id="rkConfirm">
     <label class="rep"><input type="checkbox" id="rkOk"> I have saved my recovery key somewhere safe</label>
@@ -478,6 +630,24 @@ header.band{padding-top:max(clamp(20px,3vw,36px),env(safe-area-inset-top,0px))}
   <div class="ctl"><button type="button" id="rvCancel">Back</button></div>
   <p style="margin:14px 0 0;font-size:14px">Without your password, your fingerprint or your recovery key, nobody can open the data on this device. That is what keeps it private.</p>
 </div></div>
+
+<div class="veil dim" id="vDel" hidden><div class="box">
+  <h2>Delete data</h2>
+  <p>Choose what to delete. This can't be undone, so save a backup first if you might want anything back.</p>
+  <button type="button" class="opt" id="delRec"><b>Clear my records</b><small>Removes all expenses, income, savings goals and regular payments. Keeps your password, fingerprint unlock, recovery key, categories and settings.</small></button>
+  <button type="button" class="opt dz" id="delAll"><b>Erase everything</b><small>Removes everything from this device, including the password. The app starts again as new.</small></button>
+  <div class="ctl" style="margin-top:6px"><button type="button" class="go" id="delBk">Save a backup first</button><button type="button" id="delNo">Cancel</button></div>
+</div></div>
+
+<div class="veil" id="vTour" hidden><div class="box tour" id="tBox">
+  <button type="button" class="link tback" id="tBack">‹ Back</button>
+  <button type="button" class="link tskip" id="tSkip">Skip</button>
+  <div id="tSlide"></div>
+  <div class="tdots" id="tDots"></div>
+  <button type="button" class="go" id="tNext" style="width:100%;min-height:52px;font-size:17px">Next</button>
+</div></div>
+
+<div class="tick" id="tick" hidden aria-hidden="true"><svg viewBox="0 0 24 24" width="54" height="54" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
 
 <div class="veil dim" id="vAskPw" hidden><div class="box">
   <h2 id="apTitle">Enter your password</h2><p id="apText"></p>

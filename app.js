@@ -2,16 +2,16 @@
 'use strict';
 /* ================= categories and smart grouping ================= */
 const GROUPS=[
- {id:'home',name:'Home',color:'#2f5fd0',kw:'home house flat rent mortgage utility utilities cleaning garden repair maintenance council energy water furniture bin bins waste rubbish recycling'},
- {id:'food',name:'Food & drink',color:'#e4002b',kw:'food eat eating meal drink drinks grocery groceries restaurant snack coffee lunch breakfast dinner takeaway bakery alcohol wine beer pub'},
- {id:'transport',name:'Transport',color:'#f29d0b',kw:'transport travel bike cycling train bus taxi flight flights commute'},
- {id:'car',name:'Car',color:'#7a5230',kw:'car cars vehicle motor driving fuel petrol diesel parking toll tolls nct garage tyre tyres repair service valet wash licence'},
- {id:'health',name:'Health & body',color:'#1a9a6b',kw:'health medical doctor dentist dental gym fitness sport sports training coach club pharmacy therapy physio physiotherapy chiropractor wellbeing haircut hair barber spa beauty climbing yoga swimming'},
- {id:'fun',name:'Fun & leisure',color:'#8b46c9',kw:'fun entertainment hobby hobbies game games gaming movie movies cinema music concert holiday trip vacation streaming books party festival'},
- {id:'shopping',name:'Shopping',color:'#d94f93',kw:'shop shopping clothes clothing fashion shoes electronics gadget gadgets gift gifts cosmetics jewellery homeware'},
- {id:'bills',name:'Bills & money',color:'#55677a',kw:'bill bills phone mobile insurance bank fee fees tax loan debt interest charity donation'},
- {id:'family',name:'Family & pets',color:'#0f8fa6',kw:'family kids kid child children school childcare pet pets dog cat vet baby education tuition toys'},
- {id:'other',name:'Other',color:'#9c9c9c',kw:''}];
+ {id:'home',name:'Home',color:'#6f9fe0',kw:'home house flat rent mortgage utility utilities cleaning garden repair maintenance council energy water furniture bin bins waste rubbish recycling'},
+ {id:'food',name:'Food & drink',color:'#ef8f73',kw:'food eat eating meal drink drinks grocery groceries restaurant snack coffee lunch breakfast dinner takeaway bakery alcohol wine beer pub'},
+ {id:'transport',name:'Transport',color:'#eeb54f',kw:'transport travel bike cycling train bus taxi flight flights commute'},
+ {id:'car',name:'Car',color:'#b98b5e',kw:'car cars vehicle motor driving fuel petrol diesel parking toll tolls nct garage tyre tyres repair service valet wash licence'},
+ {id:'health',name:'Health & body',color:'#4fc39b',kw:'health medical doctor dentist dental gym fitness sport sports training coach club pharmacy therapy physio physiotherapy chiropractor wellbeing haircut hair barber spa beauty climbing yoga swimming'},
+ {id:'fun',name:'Fun & leisure',color:'#a89ce8',kw:'fun entertainment hobby hobbies game games gaming movie movies cinema music concert holiday trip vacation streaming books party festival'},
+ {id:'shopping',name:'Shopping',color:'#ec8fb3',kw:'shop shopping clothes clothing fashion shoes electronics gadget gadgets gift gifts cosmetics jewellery homeware'},
+ {id:'bills',name:'Bills & money',color:'#93a3b5',kw:'bill bills phone mobile insurance bank fee fees tax loan debt interest charity donation'},
+ {id:'family',name:'Family & pets',color:'#5ec0d1',kw:'family kids kid child children school childcare pet pets dog cat vet baby education tuition toys'},
+ {id:'other',name:'Other',color:'#bdbdbd',kw:''}];
 const DEF=[
  ['ins','Home & other insurance','bills','insurance home contents life'],
  ['rent','Rent or mortgage','home','rent mortgage landlord'],['util','Utilities','home','electric electricity gas water energy octopus council electric ireland bord gais airtricity sse flogas'],['bins','Bin collection','home','bin bins waste rubbish recycling skip panda greystar citybin city thorntons barna'],['net','Internet','home','broadband wifi internet virgin eir pure telecom'],
@@ -43,7 +43,7 @@ function calc(str){const s=String(str||'').replace(/[€£$\s]/g,'').replace(/[�
 function mergeGoals(a,b,del){const m=new Map();for(const g of a||[])m.set(g.id,g);
   for(const g of b||[]){const o=m.get(g.id);if(!o){m.set(g.id,g);continue}const w=(g.u||0)>(o.u||0)?g:o,ad=new Map();for(const x of[...(o.adds||[]),...(g.adds||[])])ad.set(x.id,x);m.set(g.id,{...w,adds:[...ad.values()]})}
   return[...m.values()].filter(g=>!(del&&del[g.id]&&del[g.id]>=(g.u||0)))}
-const PAL=['#b5651d','#6b8e23','#c2185b','#00838f','#7b5ea7','#8d6e63'];
+const PAL=['#e0a96d','#9cc46a','#e88aa8','#62c2c8','#a898dc','#c4a48c'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -149,7 +149,7 @@ async function prfGet(credId,salt){
 }
 async function bioEnable(){
   const salt=rnd(32);
-  const cred=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'My Spending'},user:{id:rnd(16),name:'My Spending',displayName:'My Spending'},
+  const cred=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Budget In Control'},user:{id:rnd(16),name:'Budget In Control',displayName:'Budget In Control'},
     pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
     authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
   const ext=cred.getClientExtensionResults();
@@ -181,25 +181,36 @@ let idleT=null;
 function bumpIdle(){clearTimeout(idleT);const m=+S.idle;if(dek&&m>0)idleT=setTimeout(lock,m*60000)}
 ['pointerdown','keydown','scroll'].forEach(ev=>addEventListener(ev,bumpIdle,{passive:true}));
 async function lock(){if(!dek)return;await saveP;await writeNow();dek=null;pwWrap=null;bioWrap=null;recWrap=null;E=[];N=[];S=blank();$('vRec').hidden=true;$('vAskPw').hidden=true;$('app').hidden=true;$('list').innerHTML='';showLock()}
-function showLock(){const raw=readRaw(),bio=!!(raw&&raw.bio&&bioAvail);$('vLock').hidden=false;$('lpw').value='';$('lErr').textContent='';$('lBio').hidden=!bio;$('lOr').hidden=!bio;if(!bio)setTimeout(()=>$('lpw').focus(),50)}
+/* With fingerprint on, the app still asks for the password once every two weeks so it is not forgotten. */
+const PWT='bic-pwt',PWDAYS=14;
+function pwStamp(){try{localStorage.setItem(PWT,String(Date.now()))}catch(e){}}
+function pwDue(){let t=0;try{t=+localStorage.getItem(PWT)||0}catch(e){}if(!t){pwStamp();return false}return Date.now()-t>PWDAYS*864e5}
+let bioBusy=false;
+function showLock(auto){const raw=readRaw(),bio=!!(raw&&raw.bio&&bioAvail),due=bio&&pwDue();
+  $('vLock').hidden=false;$('lpw').value='';$('lErr').textContent='';$('lBio').hidden=!bio||due;$('lOr').hidden=!bio||due;
+  $('lMsg').textContent=due?'It\'s been two weeks, so use your password this time. It helps you remember it.':bio?'Touch the fingerprint sensor to open your budget.':'Enter your password to open your budget.';
+  if(bio&&!due){if(auto)setTimeout(()=>bioUnlock(true),250)}else setTimeout(()=>$('lpw').focus(),50)}
+async function bioUnlock(quiet){if(bioBusy||dek)return;const raw=readRaw();if(!raw||!raw.bio)return;bioBusy=true;$('lErr').textContent='';
+  try{const k=await bioOpen(raw);opened(JSON.parse(td.decode(await aesDec(k,raw))),k,raw.pw,raw.bio,raw.rec)}
+  catch(e){$('lErr').textContent=quiet?'':'Fingerprint unlock did not work. Try again or use your password.'}
+  bioBusy=false}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!dek&&!$('vLock').hidden&&!$('lBio').hidden)setTimeout(()=>bioUnlock(true),250)});
 let fails=0,waitUntil=0;
 function opened(data,key,pw,bio,rec){dek=key;pwWrap=pw;bioWrap=bio||null;recWrap=rec||null;load(data);if(runRules())persist();fails=0;$('vLock').hidden=true;$('app').hidden=false;$('lErr').textContent='';view=pOf(today());render();bumpIdle();autoBoot();ensureRec()}
 async function unlockPw(){if(Date.now()<waitUntil){$('lErr').textContent='Too many tries. Wait '+Math.ceil((waitUntil-Date.now())/1000)+' seconds.';return}$('lGo').disabled=true;$('lErr').textContent='Checking…';
   try{const raw=readRaw(),pw=$('lpw').value;
-    if(!raw&&legacy){const r=await unseal(legacy,pw);await newVault(pw);legacy=null;opened(r.data,dek,pwWrap,null,null);try{localStorage.removeItem('my-spending-v1')}catch(x){}toast('Your data has been moved to the new, safer format.',false)}
-    else{const r=await unseal(raw,pw);opened(r.data,r.dek,r.pw,raw.bio,raw.rec);if(r.viaRec)openPw('new')}}
+    if(!raw&&legacy){const r=await unseal(legacy,pw);await newVault(pw);pwStamp();legacy=null;opened(r.data,dek,pwWrap,null,null);try{localStorage.removeItem('my-spending-v1')}catch(x){}toast('Your data has been moved to the new, safer format.',false)}
+    else{const r=await unseal(raw,pw);if(!r.viaRec)pwStamp();opened(r.data,r.dek,r.pw,raw.bio,raw.rec);if(r.viaRec)openPw('new')}}
   catch(e){fails++;if(fails>=3){const s=Math.min(300,5*2**(fails-3));waitUntil=Date.now()+s*1000;$('lErr').textContent='That password is not right. Wait '+s+' seconds before trying again.'}else $('lErr').textContent='That password is not right.'}$('lGo').disabled=false}
 $('lGo').onclick=unlockPw;$('lpw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();unlockPw()}});$('lockForm').addEventListener('submit',e=>{e.preventDefault();unlockPw()});
-$('lBio').onclick=async()=>{const raw=readRaw();$('lErr').textContent='';
-  try{const k=await bioOpen(raw);opened(JSON.parse(td.decode(await aesDec(k,raw))),k,raw.pw,raw.bio,raw.rec)}
-  catch(e){$('lErr').textContent='Fingerprint unlock did not work. Use your password.';$('lpw').focus()}};
+$('lBio').onclick=()=>bioUnlock(false);
 $('lockNow').onclick=lock;
 function load(d){S={...blank(),...(d&&d.S||{})};E=Array.isArray(d&&d.E)?d.E:[];N=Array.isArray(d&&d.N)?d.N:[]}
 
 /* ================= welcome ================= */
 $('wSet').onclick=async()=>{const a=$('w1').value,b=$('w2').value;
   if(a.length<6){$('wErr').textContent='Use at least 6 characters.';return}if(a!==b){$('wErr').textContent='The two passwords are different.';return}
-  $('wSet').disabled=true;await newVault(a);$('wSet').disabled=false;$('vWelcome').hidden=true;
+  $('wSet').disabled=true;await newVault(a);pwStamp();$('wSet').disabled=false;$('vWelcome').hidden=true;
   if(legacyData){load(legacyData);legacyData=null;try{localStorage.removeItem('my-spending-v1')}catch(x){}}
   changed();bumpIdle();await ensureRec();
   if(bioAvail)toast('You can also turn on fingerprint unlock: More, then Backup and security.',false)};
@@ -214,7 +225,7 @@ $('pwBtn').onclick=()=>openPw('change');$('pwCancel').onclick=()=>{$('vPw').hidd
 $('pwSave').onclick=async()=>{const mode=$('vPw').dataset.mode;
   if(mode==='change'){try{await unseal(readRaw(),$('pw0').value)}catch(e){$('pwErr').textContent='The current password is not right.';return}}
   const a=$('pw1').value;if(a.length<6){$('pwErr').textContent='Use at least 6 characters.';return}if(a!==$('pw2').value){$('pwErr').textContent='The two passwords are different.';return}
-  if(dek)await setPw(a);else await newVault(a);
+  if(dek)await setPw(a);else await newVault(a);pwStamp();
   $('vPw').hidden=true;changed();bumpIdle();toast('Password saved. Save a fresh backup so it uses the new password too.',false);ensureRec()};
 $('idle').onchange=()=>{S.idle=+$('idle').value;changed();bumpIdle()};
 
@@ -276,9 +287,28 @@ function showRec(mode){$('vRec').dataset.mode=mode;$('rkCode').textContent=S.rk|
 function rkCheck(){if($('vRec').dataset.mode==='view')return;$('rkGo').disabled=!($('rkOk').checked&&rkNorm($('rkLast').value).length===4)}
 $('rkOk').addEventListener('change',rkCheck);$('rkLast').addEventListener('input',rkCheck);
 $('rkGo').onclick=()=>{if($('vRec').dataset.mode!=='view'){if(rkNorm($('rkLast').value)!==rkNorm(S.rk).slice(-4)){$('rkErr').textContent='Those are not the last 4 characters. Check what you wrote down.';return}S.rkOk=true;changed();toast('Recovery key saved. Keep it somewhere safe.',false)}$('vRec').hidden=true};
+$('rkCopy').onclick=async()=>{const b=$('rkCopy');let ok=false;
+  try{await navigator.clipboard.writeText(S.rk||'');ok=true}catch(e){try{const r=document.createRange();r.selectNodeContents($('rkCode'));const g=getSelection();g.removeAllRanges();g.addRange(r);ok=document.execCommand('copy');g.removeAllRanges()}catch(x){}}
+  b.textContent=ok?'✓ Copied':'Copy did not work: press and hold the key to copy it';clearTimeout(b.t);b.t=setTimeout(()=>b.textContent='📋 Copy',3000)};
+async function rkPicture(){const c=document.createElement('canvas'),W=1000,H=600,x=c.getContext('2d');c.width=W;c.height=H;
+  const F='system-ui,"Segoe UI",Roboto,Arial,sans-serif';
+  const draw=async withLogo=>{x.textAlign='left';x.fillStyle='#ffffff';x.fillRect(0,0,W,H);x.fillStyle='#e1f5ee';x.fillRect(0,0,W,150);
+    let tx=44;if(withLogo){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(LOGO_TILE.replace('<svg ','<svg width="200" height="200" '));await im.decode();x.drawImage(im,40,24,104,104);tx=170}
+    x.fillStyle='#085041';x.font='bold 42px '+F;x.fillText('Budget In Control',tx,92);
+    x.fillStyle='#1f2a27';x.font='bold 34px '+F;x.fillText('Your recovery key',44,222);
+    x.fillStyle='#e1f5ee';x.fillRect(44,250,912,124);x.strokeStyle='#0f6e56';x.lineWidth=3;x.setLineDash([12,8]);x.strokeRect(44,250,912,124);x.setLineDash([]);
+    x.fillStyle='#085041';x.font='bold 48px ui-monospace,Menlo,Consolas,"Courier New",monospace';x.textAlign='center';x.fillText(S.rk||'',W/2,330);x.textAlign='left';
+    x.fillStyle='#5d6a66';x.font='26px '+F;x.fillText('Made on '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),44,430);
+    x.fillStyle='#1f2a27';x.fillText('Keep it safe and private. It is the only way back in if you forget your password.',44,480,912);
+    x.fillText('Anyone with this key and your device can open your data.',44,522,912)};
+  const blob=()=>new Promise(r=>{try{c.toBlob(r,'image/png')}catch(e){r(null)}});
+  let b=null;try{await draw(true);b=await blob()}catch(e){b=null}
+  if(!b){await draw(false);b=await blob()}return b}
+$('rkPic').onclick=async()=>{const btn=$('rkPic'),b=await rkPicture();if(!b){btn.textContent='Could not make the picture';return}
+  const ok=await saveFile('budget-in-control-recovery-key.png',b,'image/png');if(ok){btn.textContent='✓ Picture saved';clearTimeout(btn.t);btn.t=setTimeout(()=>btn.textContent='🖼️ Save as picture',3000)}};
 let apCb=null;
 function askPw(title,text,cb){$('apTitle').textContent=title;$('apText').textContent=text;$('apPw').value='';$('apErr').textContent='';apCb=cb;$('vAskPw').hidden=false;setTimeout(()=>$('apPw').focus(),50)}
-async function apCheck(){try{await unseal(readRaw(),$('apPw').value)}catch(e){$('apErr').textContent='That password is not right.';return}$('vAskPw').hidden=true;const cb=apCb;apCb=null;cb&&cb()}
+async function apCheck(){try{await unseal(readRaw(),$('apPw').value)}catch(e){$('apErr').textContent='That password is not right.';return}pwStamp();$('vAskPw').hidden=true;const cb=apCb;apCb=null;cb&&cb()}
 $('apGo').onclick=apCheck;$('apPw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apCheck()}});$('apNo').onclick=()=>{$('vAskPw').hidden=true;apCb=null};
 $('rkShow').onclick=()=>askPw('Show your recovery key','Enter your password first, so nobody else can see the key.',()=>showRec(S.rkOk?'view':'confirm'));
 $('rkNew').onclick=()=>askPw('Make a new recovery key','Your old key will stop working, and you will need to write down the new one.',()=>ensureRec(true));
@@ -297,7 +327,14 @@ $('rvGo').onclick=rvTry;$('rvKey').addEventListener('keydown',e=>{if(e.key==='En
 /* ================= confirm dialog ================= */
 let cFn=null;function ask(title,text,yes,fn){$('cTitle').textContent=title;$('cText').textContent=text;$('cYes').textContent=yes;cFn=fn;$('vConfirm').hidden=false}
 $('cYes').onclick=()=>{$('vConfirm').hidden=true;cFn&&cFn()};$('cNo').onclick=()=>$('vConfirm').hidden=true;
-$('wipe').onclick=()=>ask('Erase everything?','All expenses, categories, the password and fingerprint unlock are removed from this device. Backup files you saved are not touched.','Erase',async()=>{dek=null;try{localStorage.removeItem(KEY);localStorage.removeItem('my-spending-v1');await idbDo('readwrite',s=>s.delete('h'))}catch(e){}location.reload()});
+async function eraseAll(){dek=null;try{for(const k of[KEY,'my-spending-v1',PWT,'bic-tour'])localStorage.removeItem(k);await idbDo('readwrite',s=>s.delete('h'))}catch(e){}location.reload()}
+function clearRecords(){E=[];N=[];S.goals=[];S.rules=[];lastDel=null;dayF=null;S.su=Date.now();view=pOf(today());heroShown=null;changed();
+  toast('Your records are cleared. Your password, categories and settings are kept.',false)}
+const delGuard=(t,x,fn)=>{$('vDel').hidden=true;if(dek)askPw(t,x,fn);else fn()};
+$('delBtn').onclick=()=>{$('vDel').hidden=false};$('delNo').onclick=()=>{$('vDel').hidden=true};
+$('delBk').onclick=()=>{$('vDel').hidden=true;$('backup').click()};
+$('delRec').onclick=()=>delGuard('Clear my records','Enter your password to delete all expenses, income, savings goals and regular payments. This can\'t be undone.',clearRecords);
+$('delAll').onclick=()=>delGuard('Erase everything','Enter your password to remove everything from this device, including the password. This can\'t be undone.',eraseAll);
 
 /* ================= install and updates ================= */
 let installEvt=null;
@@ -449,7 +486,7 @@ function render(){
   $('rows').innerHTML=gs.map(g=>{const sub=cats().filter(c=>c.group===g.id&&byC[c.id]).sort((a,b)=>byC[b.id]-byC[a.id]).map(c=>esc(catIcon(c))+' '+esc(c.name)+' '+esc(money(byC[c.id],0))).join(' · ');
     return'<div class="row"><i class="dot" style="background:'+g.color+'"></i><span class="nm">'+esc(gIcon(g))+' '+esc(g.name)+'</span><span class="pc">'+Math.round(g.v/tot*100)+'%</span><span class="amt">'+esc(money(g.v))+'</span><span class="sub">'+sub+'</span></div>'}).join('')||'<p class="note" style="margin:0">Add an expense and the breakdown by group appears here.</p>';
   // insights
-  const ins=insights();
+  const ins=insights();lastIns=ins.length;
   $('ins').innerHTML=ins.length?ins.map(i=>'<div class="in '+i.k+'"><b>'+esc(i.t)+'</b>'+esc(i.s)+'</div>').join(''):'<div class="in">Once you have a few weeks of expenses, patterns and warnings show up here.</div>';
   // list
   if(dayF&&pOf(dayF)!==view)dayF=null;
@@ -467,7 +504,7 @@ function render(){
   $('trend').innerHTML=ms.map((x,i)=>'<button type="button" class="col'+(x===view?' on':'')+'" data-m="'+x+'" title="'+esc(pName(x,true))+': '+esc(money(vals[i],0))+'"><small>'+(vals[i]?esc(vals[i]>=1000?SYM[S.currency]+(vals[i]/1000).toFixed(1)+'k':money(vals[i],0)):'')+'</small><i style="height:'+(vals[i]/mx*85)+'%"></i></button>').join('')+(av?'<div class="avg" style="bottom:'+(av/mx*85*0.01*100)+'%"><span>avg '+esc(money(av,0))+'</span></div>':'');
   $('tlab').innerHTML=ms.map(x=>'<span>'+esc(mName(x).slice(0,3))+'</span>').join('');
   $('clearsample').hidden=!E.concat(N).some(e=>e.sample);
-  fillCats();renderGroups();renderRules();renderMore();renderGoals();renderMoney(rows);renderPrefs();renderPay();renderCal(rows);renderLimits(rows);renderYear();renderSafe();
+  fillCats();renderGroups();renderRules();renderMore();renderGoals();renderMoney(rows);renderHome(rows,tot,gs);renderPrefs();renderPay();renderCal(rows);renderLimits(rows);renderYear();renderSafe();
 }
 function renderCal(rows){
   const a0=pStart(view),b0=pEnd(view),first=(new Date(a0+'T12:00').getDay()+6)%7,byD={};
@@ -476,14 +513,14 @@ function renderCal(rows){
   const vals=Object.values(byD).sort((a,b)=>a-b),cap=vals.length?vals[Math.floor((vals.length-1)*.9)]:1,td=today();
   let h=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>'<span class="wd">'+d+'</span>').join('')+'<span class="pad"></span>'.repeat(first);
   for(let k=a0,g=0;k<=b0&&g<40;k=addDay(k,1),g++){const d=+k.slice(8),v=byD[k]||0,x=v?Math.round(12+Math.min(1,v/cap)*78):0;
-    h+='<button type="button" data-day="'+k+'" class="'+(x>55?'hot ':'')+(k===dayF?'sel ':'')+(k===td?'today':'')+'" style="background:'+(v?'color-mix(in srgb,var(--red) '+x+'%,var(--bg))':'var(--bg)')+'" title="'+esc(money(v))+'"><span>'+(d===1&&k!==a0?esc(mName(ymOf(k)))+' 1':d)+'</span><small>'+(v?esc(money(v,0)):'')+'</small></button>'}
+    h+='<button type="button" data-day="'+k+'" class="'+(x>55?'hot ':'')+(k===dayF?'sel ':'')+(k===td?'today':'')+'" style="background:'+(v?'color-mix(in srgb,var(--acc2) '+x+'%,var(--bg))':'var(--bg)')+'" title="'+esc(money(v))+'"><span>'+(d===1&&k!==a0?esc(mName(ymOf(k)))+' 1':d)+'</span><small>'+(v?esc(money(v,0)):'')+'</small></button>'}
   $('cal').innerHTML=h;$('calh').textContent='Spending by day in '+(MS()===1?mName(view):pName(view));
 }
 function renderLimits(rows){
   const lim=S.limits||{},byC={};for(const e of rows)byC[e.cat]=(byC[e.cat]||0)+(+e.amount);
   const isCur=view===pOf(today()),frac=isCur?pDay()/pLen(view):1;
   const xs=Object.entries(lim).filter(([id,l])=>l>0&&cats().some(c=>c.id===id)).map(([id,l])=>({c:cById(id),v:byC[id]||0,l})).sort((a,b)=>b.v/b.l-a.v/a.l);
-  $('limits').innerHTML=xs.length?xs.map(x=>{const r=x.v/x.l,col=r>1?'var(--red)':r>=.75?'#f29d0b':'var(--green)';
+  $('limits').innerHTML=xs.length?xs.map(x=>{const r=x.v/x.l,col=r>1?'var(--red)':r>=.75?'var(--amber)':'var(--acc2)';
     const pace=isCur&&r<=1&&x.v/frac>x.l*1.05?' · at this pace you will go over':'';
     return'<div class="lim"><div class="t"><span>'+esc(catIcon(x.c))+' '+esc(x.c.name)+'</span><b>'+esc(money(x.v,0))+' of '+esc(money(x.l,0))+'</b></div><div class="bar"><i style="width:'+Math.min(100,r*100)+'%;background:'+col+'"></i></div><div class="note" style="margin:4px 0 0">'+(r>1?'<span class="warn">'+esc(money(x.v-x.l,0))+' over</span>':esc(money(x.l-x.v,0))+' left'+pace)+'</div></div>'}).join(''):'<p class="note" style="margin:0">No limits yet. Pick a category below and set how much you want to spend on it each month.</p>';
 }
@@ -499,7 +536,7 @@ function renderYear(){
   $('yrsum').innerHTML='<b>'+esc(money(tb,0))+'</b> so far this year'+(ta?', against '+esc(money(ta,0))+' in the same months of '+(y-1)+': <span class="'+(d>0?'up':'down')+'" style="font-weight:700">'+(d>0?'+':'')+d+'%</span>.':'. Nothing is recorded for '+(y-1)+' yet, so the comparison fills in as older entries are added.');
   const gs=groups().filter(g=>a[g.id]||b[g.id]).sort((p,q)=>(b[q.id]||0)-(b[p.id]||0)),mx=Math.max(1,...gs.map(g=>Math.max(a[g.id]||0,b[g.id]||0)));
   $('year').innerHTML=gs.map(g=>{const va=a[g.id]||0,vb=b[g.id]||0,ch=va?Math.round((vb-va)/va*100):null;
-    return'<div class="yr"><span class="nm">'+esc(gIcon(g))+' '+esc(g.name)+'</span><div class="bars"><div><i style="width:'+(va/mx*80)+'%;background:var(--mute)"></i>'+esc(money(va,0))+'</div><div><i style="width:'+(vb/mx*80)+'%;background:var(--red)"></i>'+esc(money(vb,0))+'</div></div><span class="ch '+(ch===null?'':ch>0?'up':'down')+'">'+(ch===null?'new':(ch>0?'+':'')+ch+'%')+'</span></div>'}).join('');
+    return'<div class="yr"><span class="nm">'+esc(gIcon(g))+' '+esc(g.name)+'</span><div class="bars"><div><i style="width:'+(va/mx*80)+'%;background:var(--mute)"></i>'+esc(money(va,0))+'</div><div><i style="width:'+(vb/mx*80)+'%;background:var(--acc2)"></i>'+esc(money(vb,0))+'</div></div><span class="ch '+(ch===null?'':ch>0?'up':'down')+'">'+(ch===null?'new':(ch>0?'+':'')+ch+'%')+'</span></div>'}).join('');
 }
 function renderSafe(){
   const lb=S.lastBackup;$('bkstatus').innerHTML=lb?'Last backup: <span class="'+(Date.now()-lb>7*864e5?'warn':'ok')+'">'+esc(new Date(lb).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}))+'</span>. Copy the file to a USB stick or your other device.':'<span class="warn">No backup yet.</span> A backup file goes to your Downloads folder. Keep a copy somewhere other than this device.';
@@ -749,7 +786,7 @@ function saveExpense(){
     if(!editing&&rr.day){rule={id:'r_'+newId(),type:'in',amount,note:x.note,cat:incCat,day:rr.day,start:x.date,count:rr.count,last:ymOf(x.date),stopped:false,u:x.u};x.rule=rule.id}
     if(old&&old.sample)x.sample=true;if(old&&old.rule)x.rule=old.rule;
     N=N.filter(e=>e.id!==x.id).concat(x);if(rule){S.rules=(S.rules||[]).concat(rule);runRules()}
-    view=pOf(x.date);resetForm();changed();toast((old?'Saved ':'Added ')+'income: '+money(amount)+(x.note?' from '+x.note:'')+(rule?' · repeats on the '+ord(rule.day):''),false);return}
+    view=pOf(x.date);resetForm();changed();celebrate();toast((old?'Saved ':'Added ')+'income: '+money(amount)+(x.note?' from '+x.note:'')+(rule?' · repeats on the '+ord(rule.day):''),false);return}
   let cat=$('cat').value;
   if(cat==='__new'){const name=$('ncname').value.trim().slice(0,40);if(!name){$('nchint').innerHTML='<span class="warn">Type a name for the new category.</span>';$('ncname').focus();return}
     const ex=cats().find(c=>c.name.toLowerCase()===name.toLowerCase());
@@ -763,8 +800,9 @@ function saveExpense(){
   if(old&&old.rule)x.rule=old.rule;
   if(old&&old.sample)x.sample=true;
   E=E.filter(e=>e.id!==x.id).concat(x);if(x.note&&curPay)S.payBy={...(S.payBy||{}),[placeKey(x.note)]:curPay};let extra=0;if(rule){S.rules=(S.rules||[]).concat(rule);extra=runRules()}
-  view=pOf(x.date);resetForm();changed();
-  toast((wasEdit?'Saved ':'Added ')+money(amount)+(x.note?' for '+x.note:'')+(rule?' · repeats on the '+ord(rule.day)+(extra?' (also added the '+extra+' payment'+(extra===1?'':'s')+' due since then)':''):''),false)}
+  view=pOf(x.date);resetForm();changed();celebrate();
+  const stk=!wasEdit&&S.friendly!==false&&x.date===today()?streak():0;
+  toast((wasEdit?'Saved ':'Added ')+money(amount)+(x.note?' for '+x.note:'')+([7,14,21,30,60,100,200,365].includes(stk)?' · 🔥 '+stk+' days in a row!':'')+(rule?' · repeats on the '+ord(rule.day)+(extra?' (also added the '+extra+' payment'+(extra===1?'':'s')+' due since then)':''):''),false)}
 let repDayManual=false;
 function repRead(){if(!$('rep').checked)return{};const day=Math.round(+$('repday').value);if(!(day>=1&&day<=31)){$('rephint').innerHTML='<span class="warn">Choose a day between 1 and 31.</span>';$('repday').focus();return null}
   let count=null;if($('replen').value==='n'){count=Math.round(+$('repn').value);if(!(count>=2&&count<=600)){$('rephint').innerHTML='<span class="warn">Enter how many payments, 2 or more.</span>';$('repn').focus();return null}}return{day,count}}
@@ -814,7 +852,7 @@ function addToGoal(id){const g=(S.goals||[]).find(x=>x.id===id);if(!g)return;
     const v=Math.round(calc(o.num)*100)/100;if(!v){$('mvErr').textContent='Enter an amount.';return false}
     g.adds=(g.adds||[]).concat({id:newId(),a:v,d:today()});g.u=Date.now();changed();toast((v>0?'Added ':'Took out ')+money(Math.abs(v))+(v>0?' to ':' from ')+g.name,false)})}
 /* preferences: month start, payment methods */
-function renderPrefs(){const ms=$('mstart');if(!ms.options.length)ms.innerHTML=Array.from({length:28},(_,i)=>'<option value="'+(i+1)+'">'+(i===0?'1st (calendar month)':ord(i+1))+'</option>').join('');ms.value=String(MS());
+function renderPrefs(){try{$('theme').value=localStorage.getItem('bic-theme')||'auto'}catch(e){}$('friendOn').checked=S.friendly!==false;const ms=$('mstart');if(!ms.options.length)ms.innerHTML=Array.from({length:28},(_,i)=>'<option value="'+(i+1)+'">'+(i===0?'1st (calendar month)':ord(i+1))+'</option>').join('');ms.value=String(MS());
   $('paylist').innerHTML=(S.pays||[]).map(p=>'<li><span><button type="button" class="icb" data-pic="'+esc(p.id)+'" aria-label="Change icon for '+esc(p.name)+'">'+esc(p.icon)+'</button> '+esc(p.name)+'</span><span class="ctl">'+(p.id===S.payDef?'<b style="font-size:14px">Default</b>':'<button type="button" class="link" data-pdef="'+esc(p.id)+'">Make default</button>')+((S.pays||[]).length>1?'<button type="button" class="link" style="color:var(--red)" data-pdel="'+esc(p.id)+'">Delete</button>':'')+'</span></li>').join('')}
 $('mstart').addEventListener('change',()=>{S.mstart=+$('mstart').value;S.su=Date.now();view=pOf(today());dayF=null;changed();toast(MS()===1?'Months now follow the calendar':'Months now start on the '+ord(MS()),false)});
 $('addpay').onclick=()=>{const n=$('newpay').value.trim().slice(0,20);if(!n)return;if((S.pays||[]).some(p=>p.name.toLowerCase()===n.toLowerCase())){toast(n+' is already in the list',false);return}
@@ -843,6 +881,7 @@ $('fdel').onclick=()=>{if(editing)delExpense(editing)};
 document.addEventListener('keydown',ev=>{const r=ev.target.closest&&ev.target.closest('tr[data-row]');if(r&&ev.key==='Enter'){ev.preventDefault();startEdit(r.dataset.row)}});
 document.addEventListener('click',ev=>{const row=ev.target.closest('tr[data-row]');if(row&&!ev.target.closest('button')){startEdit(row.dataset.row);return}
   const t=ev.target.closest('button');if(!t)return;
+  if(t.dataset.tour){openTour(false);return}
   if(t.dataset.tab){if(editing&&t.dataset.tab!=='add')resetForm();show(t.dataset.tab,t.dataset.sub||'');return}
   if(t.dataset.sg){useSugg(+t.dataset.sg);return}
   if(t.dataset.mode){if(t.dataset.go)resetForm();catTouched=false;setMode(t.dataset.mode);if(t.dataset.go)show('add');return}
@@ -884,6 +923,82 @@ $('prev').onclick=()=>{view=addM(view,-1);render()};$('next').onclick=()=>{view=
 $('cur').onchange=()=>{S.currency=$('cur').value;S.su=Date.now();changed()};
 $('addg').onclick=()=>{const n=$('ngname').value.trim().slice(0,30);if(!n||groups().some(g=>g.name.toLowerCase()===n.toLowerCase()))return;S.groups=(S.groups||[]).concat({id:'g_'+newId(),name:n,color:PAL[(S.groups||[]).length%PAL.length],custom:true});S.su=Date.now();$('ngname').value='';changed()};
 
+/* ================= look and feel: logo, colours, home, friendly messages, tour ================= */
+const LOGO='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><g stroke-linejoin="round" stroke-linecap="round"><g transform="translate(16,2) scale(0.84)"><path d="M66 86C28 106 26 162 52 176C72 188 128 188 148 176C174 162 172 106 134 86Z" fill="#C98A2B" stroke="#633806" stroke-width="5"/><path d="M60 120C54 140 58 160 70 170" fill="none" stroke="#E0A84A" stroke-width="6" opacity=".7"/><path d="M84 86L116 86L112 74L88 74Z" fill="#C98A2B" stroke="#633806" stroke-width="5"/><path d="M88 75C80 66 70 56 66 46L134 46C130 56 120 66 112 75Z" fill="#C98A2B" stroke="#633806" stroke-width="5"/><path d="M84 51C88 60 92 68 94 74M116 51C112 60 108 68 106 74" stroke="#8A5A12" stroke-width="3" fill="none"/><ellipse cx="100" cy="46" rx="34" ry="9" fill="#C98A2B" stroke="#633806" stroke-width="5"/><ellipse cx="100" cy="46" rx="26" ry="5" fill="#4A2A05"/><ellipse cx="90" cy="44" rx="7" ry="3.2" fill="#F5C04A" stroke="#8A5A12" stroke-width="2"/><ellipse cx="106" cy="43" rx="7" ry="3.2" fill="#FAD27A" stroke="#8A5A12" stroke-width="2"/><g fill="none" stroke="#8A5A12" stroke-width="3.5"><path d="M50 152a15 15 0 0 1 30 0"/><path d="M84 160a16 16 0 0 1 32 0"/><path d="M120 150a15 15 0 0 1 30 0"/><path d="M66 124a14 14 0 0 1 28 0"/><path d="M104 120a14 14 0 0 1 28 0"/></g><rect x="80" y="76" width="40" height="10" rx="5" fill="#633806"/><ellipse cx="70" cy="76" rx="13" ry="7" transform="rotate(-25 70 76)" fill="none" stroke="#633806" stroke-width="5.5"/><ellipse cx="130" cy="76" rx="13" ry="7" transform="rotate(25 130 76)" fill="none" stroke="#633806" stroke-width="5.5"/><path d="M84 84C80 94 74 100 70 104M116 84C120 94 126 100 130 104" stroke="#633806" stroke-width="5.5" fill="none"/></g><g stroke="#8A5A12" stroke-width="3"><ellipse cx="30" cy="184" rx="15" ry="6" fill="#FAD27A"/><ellipse cx="54" cy="190" rx="15" ry="6" fill="#F5B83A"/><circle cx="26" cy="160" r="12" fill="#FAD27A"/><circle cx="26" cy="160" r="6" fill="none" stroke-width="2"/><ellipse cx="140" cy="190" rx="16" ry="6" fill="#F5B83A"/><ellipse cx="170" cy="182" rx="16" ry="6" fill="#FAD27A"/><circle cx="174" cy="152" r="14" fill="#FAD27A"/><circle cx="174" cy="152" r="7.5" fill="none" stroke-width="2"/><circle cx="168" cy="118" r="10" fill="#FAD27A"/></g></g></svg>';
+const LOGO_TILE='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" rx="44" fill="#E1F5EE"/><g stroke-linejoin="round" stroke-linecap="round"><g transform="translate(16,2) scale(0.84)"><path d="M66 86C28 106 26 162 52 176C72 188 128 188 148 176C174 162 172 106 134 86Z" fill="#C98A2B" stroke="#633806" stroke-width="5"/><path d="M60 120C54 140 58 160 70 170" fill="none" stroke="#E0A84A" stroke-width="6" opacity=".7"/><path d="M84 86L116 86L112 74L88 74Z" fill="#C98A2B" stroke="#633806" stroke-width="5"/><path d="M88 75C80 66 70 56 66 46L134 46C130 56 120 66 112 75Z" fill="#C98A2B" stroke="#633806" stroke-width="5"/><path d="M84 51C88 60 92 68 94 74M116 51C112 60 108 68 106 74" stroke="#8A5A12" stroke-width="3" fill="none"/><ellipse cx="100" cy="46" rx="34" ry="9" fill="#C98A2B" stroke="#633806" stroke-width="5"/><ellipse cx="100" cy="46" rx="26" ry="5" fill="#4A2A05"/><ellipse cx="90" cy="44" rx="7" ry="3.2" fill="#F5C04A" stroke="#8A5A12" stroke-width="2"/><ellipse cx="106" cy="43" rx="7" ry="3.2" fill="#FAD27A" stroke="#8A5A12" stroke-width="2"/><g fill="none" stroke="#8A5A12" stroke-width="3.5"><path d="M50 152a15 15 0 0 1 30 0"/><path d="M84 160a16 16 0 0 1 32 0"/><path d="M120 150a15 15 0 0 1 30 0"/><path d="M66 124a14 14 0 0 1 28 0"/><path d="M104 120a14 14 0 0 1 28 0"/></g><rect x="80" y="76" width="40" height="10" rx="5" fill="#633806"/><ellipse cx="70" cy="76" rx="13" ry="7" transform="rotate(-25 70 76)" fill="none" stroke="#633806" stroke-width="5.5"/><ellipse cx="130" cy="76" rx="13" ry="7" transform="rotate(25 130 76)" fill="none" stroke="#633806" stroke-width="5.5"/><path d="M84 84C80 94 74 100 70 104M116 84C120 94 126 100 130 104" stroke="#633806" stroke-width="5.5" fill="none"/></g><g stroke="#8A5A12" stroke-width="3"><ellipse cx="30" cy="184" rx="15" ry="6" fill="#FAD27A"/><ellipse cx="54" cy="190" rx="15" ry="6" fill="#F5B83A"/><circle cx="26" cy="160" r="12" fill="#FAD27A"/><circle cx="26" cy="160" r="6" fill="none" stroke-width="2"/><ellipse cx="140" cy="190" rx="16" ry="6" fill="#F5B83A"/><ellipse cx="170" cy="182" rx="16" ry="6" fill="#FAD27A"/><circle cx="174" cy="152" r="14" fill="#FAD27A"/><circle cx="174" cy="152" r="7.5" fill="none" stroke-width="2"/><circle cx="168" cy="118" r="10" fill="#FAD27A"/></g></g></svg>';
+const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+function applyTheme(){let t='auto';try{t=localStorage.getItem('bic-theme')||'auto'}catch(e){}
+  if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
+applyTheme();
+document.querySelectorAll('.logo').forEach(el=>el.innerHTML=LOGO);
+$('theme').onchange=()=>{try{localStorage.setItem('bic-theme',$('theme').value)}catch(e){}applyTheme()};
+$('friendOn').onchange=()=>{S.friendly=$('friendOn').checked;S.su=Date.now();changed()};
+function replay(el,cls){if(!el)return;el.classList.remove(cls);if(RM())return;void el.offsetWidth;el.classList.add(cls)}
+function celebrate(){jigPending=true;const t=$('tick');if(RM())return;t.hidden=false;replay(t,'pop');clearTimeout(celebrate.t);celebrate.t=setTimeout(()=>{t.hidden=true;t.classList.remove('pop')},950)}
+let jigPending=false,lastIns=0;
+function jiggle(){replay($('heroCoin'),'drop');setTimeout(()=>replay($('heroLogo'),'jig'),330)}
+/* the big number on Home rolls to its new value */
+let heroShown=null,heroTarget=0,heroKey='',heroRaf=0;
+function heroPaint(anim){const el=$('heroBig'),to=heroTarget,from=heroShown;cancelAnimationFrame(heroRaf);heroShown=to;
+  if(!anim||from===null||Math.abs(from-to)<0.5||RM()){el.textContent=money(to,0);return}
+  const st=performance.now(),f=n=>{const p=Math.min((n-st)/550,1),k=1-Math.pow(1-p,3);el.textContent=money(from+(to-from)*k,0);if(p<1)heroRaf=requestAnimationFrame(f)};heroRaf=requestAnimationFrame(f)}
+function streak(){const ds=new Set(E.map(e=>e.date));let d=today(),n=0;if(!ds.has(d))d=addDay(d,-1);while(ds.has(d)&&n<4000){n++;d=addDay(d,-1)}return n}
+function friendly(rows,tot,gs){if(S.friendly===false)return null;
+  if(!E.length&&!N.length)return{ic:'👋',t:'Add your first expense with the 🧾 Add button. It only takes a few seconds.'};
+  const isCur=view===pOf(today()),out=[];
+  for(const g of S.goals||[]){const sv=(g.adds||[]).reduce((t,a)=>t+(+a.a||0),0);if(!(g.target>0))continue;
+    if(sv>=g.target)out.push([9,'🎉','You reached your '+g.name+' goal. Well done!']);else if(sv>=g.target/2)out.push([4,'🎯','Halfway to your '+g.name+' goal. Keep going!'])}
+  if(isCur){const day=pDay(),len=pLen(view),st=streak();
+    if(st>=7)out.push([8,'🔥','You\'ve kept track '+st+' days in a row. Great habit!']);else if(st>=3)out.push([3,'🔥',st+' days in a row of keeping track. Nice!']);
+    if(day>=5){const pv=addM(view,-1),cut=addDay(pStart(pv),day-1),pg={};for(const e of monthRows(pv))if(e.date<=cut){const g=cById(e.cat).group;pg[g]=(pg[g]||0)+(+e.amount)}
+      let best=null;for(const g of groups()){const p=pg[g.id]||0;if(p<30)continue;const c=(gs.find(x=>x.id===g.id)||{v:0}).v,r=1-c/p;if(r>=.15&&(!best||r>best.r))best={g,r}}
+      if(best)out.push([7,'👏','Nice! You\'ve spent '+Math.round(best.r*100)+'% less on '+best.g.name+' than at this point last month.'])}
+    const lim=S.limits||{},bc={},dl=len-day;for(const e of rows)bc[e.cat]=(bc[e.cat]||0)+(+e.amount);
+    for(const[id,l]of Object.entries(lim)){if(!(l>0)||!cats().some(c=>c.id===id))continue;const v=bc[id]||0;if(v>=l*.8&&v<=l&&dl>0){out.push([6,'👀','You\'ve used '+Math.round(v/l*100)+'% of your '+cById(id).name+' limit, with '+dl+' day'+(dl===1?'':'s')+' to go.']);break}}
+    const tin=sum(N.filter(e=>pOf(e.date)===view)),left=tin-tot-goalSaved(view),dleft=len-day+1;
+    if(tin>0&&left>0&&dleft<=3&&tot/tin<=day/len+.05)out.push([5,'📅',(MS()===1?'Only '+dleft+' day'+(dleft===1?'':'s')+' left this month':'Payday in '+dleft+' day'+(dleft===1?'':'s'))+'. You\'re on track!'])}
+  const lb=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
+  if(lb!==null&&lb>=14)out.push([2,'💾','It\'s been '+lb+' days since your last backup. Save one from More, then Backup and security.']);
+  out.sort((a,b)=>b[0]-a[0]);return out[0]?{ic:out[0][1],t:out[0][2]}:null}
+function renderHome(rows,tot,gs){
+  const isCur=view===pOf(today()),tin=sum(N.filter(e=>pOf(e.date)===view)),sav=goalSaved(view),left=tin-tot-sav,when=isCur?'this month':'in '+pName(view,true);
+  let key,val,sub,s2,bar=null,amber=false;
+  if(tin>0){key='left'+view;val=Math.abs(left);$('heroL').textContent=(left<0?'Overspent ':'Left ')+when;
+    const dl=isCur?pLen(view)-pDay()+1:0,used=Math.min(1,Math.max(0,(tot+sav)/tin));bar=used;
+    sub='of '+money(tin,0)+' coming in'+(isCur?' · '+dl+' day'+(dl===1?'':'s')+(MS()===1?' left':' to payday'):'');
+    if(isCur){amber=left<0||used>pDay()/pLen(view)+.05;s2=left<0?money(-left,0)+' more than came in':(amber?'Spending a bit fast':'On track')+' · about '+money(left/dl,0)+' a day to spend'}
+    else{amber=left<0;s2=left>=0?'You kept '+Math.round(left/tin*100)+'% of what came in':'You spent '+money(-left,0)+' more than came in'}
+    $('heroS2').textContent=s2}
+  else{key='spent'+view;val=tot;$('heroL').textContent='Spent '+when;const prev=sum(monthRows(addM(view,-1)));
+    sub=prev>0&&tot>0?(tot>prev?'▲ ':'▼ ')+Math.abs(Math.round((tot-prev)/prev*100))+'% compared with last month':rows.length?rows.length+' expense'+(rows.length===1?'':'s'):'Nothing recorded yet';
+    $('heroS2').innerHTML='<button type="button" class="link hlink" data-mode="in" data-go="1">+ Add your income to see what\'s left</button>'}
+  $('heroS').textContent=sub;$('heroBarW').hidden=bar===null;if(bar!==null){$('heroBar').style.width=(bar*100).toFixed(1)+'%';$('heroBarW').classList.toggle('amber',amber)}
+  if(key!==heroKey){heroKey=key;heroShown=null}heroTarget=val;if(tab==='home'||heroShown===null)heroPaint(tab==='home');
+  const f=friendly(rows,tot,gs);$('friend').hidden=!f;if(f)$('friend').innerHTML='<span class="fi">'+esc(f.ic)+'</span><span>'+esc(f.t)+'</span>';
+  const mx=gs[0]?gs[0].v:1;
+  $('top3').innerHTML=gs.slice(0,3).map(g=>'<div class="t3"><span>'+esc(gIcon(g))+' '+esc(g.name)+'</span><div class="b"><i style="width:'+Math.max(3,g.v/mx*100).toFixed(1)+'%;background:'+g.color+'"></i></div><b>'+esc(money(g.v,0))+'</b></div>').join('')||'<p class="note" style="margin:0">Your top spending groups show here once you add expenses.</p>';
+  const td=today(),yd=addDay(td,-1),rec=E.map(e=>({e,inc:false})).concat(N.map(e=>({e,inc:true}))).sort((a,b)=>b.e.date.localeCompare(a.e.date)||(b.e.u||0)-(a.e.u||0)).slice(0,5);
+  $('recent').innerHTML=rec.map(({e,inc})=>{const c=inc?inById(e.cat):cById(e.cat),col=inc?'#1d9e75':gById(c.group).color,d=e.date===td?'Today':e.date===yd?'Yesterday':new Date(e.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    return'<button type="button" class="rc" data-erow="'+esc(e.id)+'"><span class="ci" style="background:color-mix(in srgb,'+col+' 24%,var(--bg))">'+esc(inc?c.icon:catIcon(c))+'</span><span>'+esc(e.note||c.name)+'<small>'+esc(d)+' · '+esc(c.name)+'</small></span><b'+(inc?' class="down"':'')+'>'+(inc?'+ ':'')+esc(money(+e.amount))+'</b></button>'}).join('')||'<div class="empty">No expenses yet. Tap 🧾 Add to add your first one.</div>';
+  $('tipsSum').textContent=lastIns?'💡 '+lastIns+' tip'+(lastIns===1?'':'s')+' for you':'💡 Tips for you'}
+/* welcome tour */
+const TOUR=[[null,'Welcome to Budget In Control','See where your money goes and keep more of it.'],
+  ['🔒','Private by design','No account, no internet, no ads. Everything is locked with your password and stays on this device.'],
+  ['🧾','Add in seconds','Tap 🧾 Add, then type the amount and where. Dunnes, Circle K or Lidl: the category is picked for you.'],
+  ['🔑','One important thing','You\'ll get a recovery key. It\'s the only way back in if you forget your password. Nobody, not even us, can reset it for you.']];
+let tI=0,tFirst=false;
+function openTour(first){tFirst=!!first;tI=0;$('vTour').hidden=false;tPaint()}
+function tPaint(){const[ic,h,p]=TOUR[tI],last=tI===TOUR.length-1;
+  $('tSlide').innerHTML='<div class="tic">'+(ic?'<span aria-hidden="true">'+esc(ic)+'</span>':'<span class="logo">'+LOGO+'</span>')+'</div><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p>';
+  replay($('tSlide'),'fade');$('tDots').innerHTML=TOUR.map((_,i)=>'<i'+(i===tI?' class="on"':'')+'></i>').join('');
+  $('tSkip').style.visibility=last?'hidden':'visible';$('tBack').style.visibility=tI?'visible':'hidden';
+  $('tNext').textContent=last?(tFirst?'Set my password':'Done'):'Next'}
+function tEnd(){$('vTour').hidden=true;try{localStorage.setItem('bic-tour','1')}catch(e){}if(tFirst){$('vWelcome').hidden=false;setTimeout(()=>{try{$('w1').focus()}catch(e){}},60)}}
+$('tNext').onclick=()=>{if(tI<TOUR.length-1){tI++;tPaint()}else tEnd()};
+$('tBack').onclick=()=>{if(tI>0){tI--;tPaint()}};
+$('tSkip').onclick=()=>{tI=TOUR.length-1;tPaint()};   // skipping still shows the recovery key screen
+{let x0=null;$('tBox').addEventListener('pointerdown',e=>{x0=e.clientX});$('tBox').addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)<60)return;if(dx<0&&tI<TOUR.length-1){tI++;tPaint()}else if(dx>0&&tI>0){tI--;tPaint()}})}
+
 /* ================= screens and the bottom bar ================= */
 let tab='home',sub='',editFrom=null;
 function show(t,s2,noHist){tab=t;sub=s2||'';
@@ -892,14 +1007,16 @@ function show(t,s2,noHist){tab=t;sub=s2||'';
   $('monnav').hidden=t==='add'||t==='more';
   if(!noHist){const h='#'+t+(sub?'-'+sub:'');if(location.hash!==h){try{history.pushState(null,'',h)}catch(e){try{location.hash=h}catch(x){}}}}
   try{window.scrollTo(0,0)}catch(e){}
+  document.querySelectorAll('[data-scr]').forEach(el=>{if(!el.hidden){replay(el,'fade');if(t==='stats'||t==='home')replay(el,'grow')}});
+  if(t==='home'){heroPaint(true);if(jigPending){jigPending=false;setTimeout(jiggle,280)}}
   if(t==='more')renderMore();
   if(t==='add'&&!editing)setTimeout(()=>{try{$('amt').focus({preventScroll:true})}catch(e){}},60)}
 function fromHash(){const m=(location.hash||'').slice(1).split('-'),t=['home','add','list','stats','more'].includes(m[0])?m[0]:'home';if(editing&&t!=='add'){editFrom=null;resetForm()}show(t,t==='more'?m[1]||'':'',true)}
 addEventListener('popstate',fromHash);addEventListener('hashchange',fromHash);
 function renderMore(){const g=(S.goals||[]).length,r=(S.rules||[]).filter(x=>!x.stopped&&!ruleDone(x)).length,c=(S.custom||[]).length,lb=S.lastBackup;
   const items=[['goals','🎯','Savings goals',g?g+' goal'+(g===1?'':'s'):'Save up for a holiday, a car…'],['rules','🔁','Regular payments',r?r+' active':'Rent, salary, subscriptions'],['groups','🗂️','Groups and categories',c?c+' categor'+(c===1?'y':'ies')+' of your own':'Icons, groups and your own categories'],
-    ['prefs','🏦','Import and preferences','Bank statements, payday, how you pay'],['data','🔒','Backup and security',dek&&S.rk&&!S.rkOk?'⚠️ Save your recovery key':lb?'Last backup '+new Date(lb).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'⚠️ No backup yet']];
-  $('mtiles').innerHTML=items.map(([id,ic,t,d])=>'<button type="button" class="mtile" data-tab="more" data-sub="'+id+'"><span class="ic">'+ic+'</span><span><b>'+esc(t)+'</b><small>'+esc(d)+'</small></span><span aria-hidden="true">›</span></button>').join('')}
+    ['prefs','🏦','Import and preferences','Bank statements, payday, how you pay'],['help','❓','Help','See the welcome tour again'],['data','🔒','Backup and security',dek&&S.rk&&!S.rkOk?'⚠️ Save your recovery key':lb?'Last backup '+new Date(lb).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'⚠️ No backup yet']];
+  $('mtiles').innerHTML=items.map(([id,ic,t,d])=>'<button type="button" class="mtile" '+(id==='help'?'data-tour="1"':'data-tab="more" data-sub="'+id+'"')+'><span class="ic">'+ic+'</span><span><b>'+esc(t)+'</b><small>'+esc(d)+'</small></span><span aria-hidden="true">›</span></button>').join('')}
 
 /* ================= start ================= */
 async function boot(){
@@ -912,9 +1029,10 @@ async function boot(){
   fromHash();
   const raw=readRaw();
   if(!raw){let old=null;try{old=JSON.parse(localStorage.getItem('my-spending-v1')||'null')}catch(e){}
-    if(old&&old.app==='my-spending'){if(old.enc){legacy=old;$('app').hidden=true;showLock();$('lErr').textContent='New version: enter your password once to move your data to the safer format.';return}legacyData=old.data}
-    $('vWelcome').hidden=false;return}
-  $('app').hidden=true;showLock();
+    if(old&&old.app==='my-spending'){if(old.enc){legacy=old;$('app').hidden=true;showLock(false);$('lErr').textContent='New version: enter your password once to move your data to the safer format.';return}legacyData=old.data}
+    let toured=false;try{toured=!!localStorage.getItem('bic-tour')}catch(e){}
+    if(legacyData||toured)$('vWelcome').hidden=false;else openTour(true);return}
+  $('app').hidden=true;showLock(true);
 }
 boot();
 }
