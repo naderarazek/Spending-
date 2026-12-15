@@ -56,7 +56,7 @@ const mName=(ym,long)=>new Date(ym+'-01T12:00').toLocaleDateString('en-GB',long?
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){return''}})();
 const CUR0='EUR';
-const blank=()=>({currency:CUR0,custom:[],groups:[],moves:{},icons:{},badges:{},rules:[],goals:[],pays:[{id:'card',name:'Card',icon:'💳'},{id:'cash',name:'Cash',icon:'💵'}],payDef:'card',payBy:{},mstart:1,imaps:{},deleted:{},limits:{},idle:10,lastBackup:0,su:0});
+const blank=()=>({currency:CUR0,subs:{},custom:[],groups:[],moves:{},icons:{},badges:{},rules:[],goals:[],pays:[{id:'card',name:'Card',icon:'💳'},{id:'cash',name:'Cash',icon:'💵'}],payDef:'card',payBy:{},mstart:1,imaps:{},deleted:{},limits:{},idle:10,lastBackup:0,su:0});
 let dayF=null;
 let S=blank(),E=[],N=[],view=ymOf(today()),editing=null,catTouched=false,ncManual=false,lastDel=null;
 const money=(v,dp)=>(v<0?'-':'')+SYM[S.currency]+Math.abs(v||0).toLocaleString('en-GB',{minimumFractionDigits:dp??2,maximumFractionDigits:dp??2});
@@ -266,11 +266,11 @@ function mergeIn(d){
   const byId=(a,b)=>{const m=new Map();for(const x of a)m.set(x.id,x);for(const x of b)if(!m.has(x.id))m.set(x.id,x);return[...m.values()]};
   const newer=(inS.su||0)>(S.su||0);
   S={...S,custom:byId(newer?inS.custom:S.custom,newer?S.custom:inS.custom),groups:byId(newer?inS.groups:S.groups,newer?S.groups:inS.groups),
-     moves:newer?{...S.moves,...inS.moves}:{...inS.moves,...S.moves},icons:newer?{...S.icons,...inS.icons}:{...inS.icons,...S.icons},badges:newer?{...S.badges,...inS.badges}:{...inS.badges,...S.badges},rules:mergeRules(S.rules,inS.rules),goals:mergeGoals(S.goals,inS.goals,del),pays:byId(newer?inS.pays:S.pays,newer?S.pays:inS.pays),payDef:newer?inS.payDef:S.payDef,payBy:newer?{...S.payBy,...inS.payBy}:{...inS.payBy,...S.payBy},mstart:newer?inS.mstart:S.mstart,imaps:{...inS.imaps,...S.imaps},limits:newer?{...S.limits,...inS.limits}:{...inS.limits,...S.limits},currency:newer?inS.currency:S.currency,deleted:del,su:Math.max(S.su||0,inS.su||0)};
+     moves:newer?{...S.moves,...inS.moves}:{...inS.moves,...S.moves},icons:newer?{...S.icons,...inS.icons}:{...inS.icons,...S.icons},badges:newer?{...S.badges,...inS.badges}:{...inS.badges,...S.badges},rules:mergeRules(S.rules,inS.rules),goals:mergeGoals(S.goals,inS.goals,del),pays:byId(newer?inS.pays:S.pays,newer?S.pays:inS.pays),payDef:newer?inS.payDef:S.payDef,payBy:newer?{...S.payBy,...inS.payBy}:{...inS.payBy,...S.payBy},mstart:newer?inS.mstart:S.mstart,imaps:{...inS.imaps,...S.imaps},limits:newer?{...S.limits,...inS.limits}:{...inS.limits,...S.limits},subs:newer?{...(S.subs||{}),...(inS.subs||{})}:{...(inS.subs||{}),...(S.subs||{})},currency:newer?inS.currency:S.currency,deleted:del,su:Math.max(S.su||0,inS.su||0)};
   pruneDeleted();
 }
 function pruneDeleted(){const ent=Object.entries(S.deleted||{});if(ent.length>3000)S.deleted=Object.fromEntries(ent.sort((a,b)=>b[1]-a[1]).slice(0,3000))}
-$('export').onclick=()=>{const data=E.map(e=>{const c=cById(e.cat),p=payOf(e.pay);return[e.date,'expense',e.amount,S.currency,c.name,gById(c.group).name,p?p.name:'',e.note||'']}).concat(N.map(e=>[e.date,'income',e.amount,S.currency,inById(e.cat).name,'Income','',e.note||''])).sort((a,b)=>a[0].localeCompare(b[0]));const rows=[['date','type','amount','currency','category','group','paid with','description']].concat(data);
+$('export').onclick=()=>{const data=E.map(e=>{const c=cById(e.cat),p=payOf(e.pay);return[e.date,'expense',e.amount,S.currency,c.name,e.parts&&e.parts.length?e.parts.map(x=>subName(e.cat,x.s)+' '+x.a).join('; '):e.sub?subName(e.cat,e.sub):'',gById(c.group).name,p?p.name:'',e.note||'']}).concat(N.map(e=>[e.date,'income',e.amount,S.currency,inById(e.cat).name,'','Income','',e.note||''])).sort((a,b)=>a[0].localeCompare(b[0]));const rows=[['date','type','amount','currency','category','sub-category','group','paid with','description']].concat(data);
   saveFile('spending-'+today()+'.csv',rows.map(r=>r.map(v=>{v=String(v);if(/^[=+\-@]/.test(v)&&isNaN(+v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}).join(',')).join('\r\n'),'text/csv')};
 $('autoBtn').onclick=async()=>{try{
   if(autoH&&!autoOK){const p=await autoH.requestPermission({mode:'readwrite'});autoOK=p==='granted'}
@@ -470,7 +470,7 @@ function arc(cx,cy,r0,r1,a0,a1){const p=(r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a
   const[x0,y0]=p(r1,a0),[x1,y1]=p(r1,a1),[x2,y2]=p(r0,a1),[x3,y3]=p(r0,a0);
   return'M'+x0+' '+y0+'A'+r1+' '+r1+' 0 '+L+' 1 '+x1+' '+y1+'L'+x2+' '+y2+'A'+r0+' '+r0+' 0 '+L+' 0 '+x3+' '+y3+'Z'}
 function render(){
-  $('mon').textContent=pName(view,true);$('cur').value=S.currency;$('idle').value=String(S.idle??10);
+  $('mon').textContent=pName(view,!narrow());$('cur').value=S.currency;$('idle').value=String(S.idle??10);
   const rows=monthRows(view),tot=sum(rows),prev=sum(monthRows(addM(view,-1)));
   $('total').textContent=money(tot);
   if(prev>0&&tot>0){const p=Math.round((tot-prev)/prev*100);$('chg').innerHTML='<span class="'+(p>0?'up':'down')+'" style="font-weight:700">'+(p>0?'▲ ':'▼ ')+Math.abs(p)+'%</span> <span style="color:var(--mute)">vs '+esc(MS()===1?mName(addM(view,-1)):'last month')+' ('+esc(money(prev,0))+')</span>'}
@@ -485,6 +485,7 @@ function render(){
   $('donut').innerHTML='<svg viewBox="0 0 200 200" role="img" aria-label="Share of spending by group">'+(gs.length===1?'<circle cx="100" cy="100" r="79" fill="none" stroke="'+gs[0].color+'" stroke-width="34"><title>'+esc(gs[0].name)+'</title></circle>':gs.length?segs:'<circle cx="100" cy="100" r="79" fill="none" stroke="var(--soft)" stroke-width="34"/>')+'</svg><div class="c"><b>'+(gs[0]?Math.round(gs[0].v/tot*100)+'%':'–')+'</b><span>'+(gs[0]?'goes on '+esc(gs[0].name):'no spending yet')+'</span></div>';
   $('rows').innerHTML=gs.map(g=>{const sub=cats().filter(c=>c.group===g.id&&byC[c.id]).sort((a,b)=>byC[b.id]-byC[a.id]).map(c=>esc(catIcon(c))+' '+esc(c.name)+' '+esc(money(byC[c.id],0))).join(' · ');
     return'<div class="row"><i class="dot" style="background:'+g.color+'"></i><span class="nm">'+esc(gIcon(g))+' '+esc(g.name)+'</span><span class="pc">'+Math.round(g.v/tot*100)+'%</span><span class="amt">'+esc(money(g.v))+'</span><span class="sub">'+sub+'</span></div>'}).join('')||'<p class="note" style="margin:0">Add an expense and the breakdown by group appears here.</p>';
+  renderSubStats(rows);
   // insights
   const ins=insights();lastIns=ins.length;
   $('ins').innerHTML=ins.length?ins.map(i=>'<div class="in '+i.k+'"><b>'+esc(i.t)+'</b>'+esc(i.s)+'</div>').join(''):'<div class="in">Once you have a few weeks of expenses, patterns and warnings show up here.</div>';
@@ -495,7 +496,7 @@ function render(){
   $('listh').innerHTML=searching?'Search results':dayF?'Expenses on '+esc(new Date(dayF+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long'}))+' <button type="button" class="link" data-allm="1" style="font-size:15px">show whole month</button>':'Expenses in '+esc(pName(view,true));
   $('qsum').hidden=!searching;if(searching)$('qsum').innerHTML=L.length+' expense'+(L.length===1?'':'s')+' · <b>'+esc(money(sum(L)))+'</b> <button type="button" class="link" id="qclear">Clear search</button>';
   const yNow=today().slice(0,4);
-  $('list').innerHTML=L.map(e=>{const c=cById(e.cat),g=gById(c.group);return'<tr class="er'+(e.id===editing?' on':'')+'" data-row="'+esc(e.id)+'" tabindex="0" title="Tap to change"><td class="d">'+esc(new Date(e.date+'T12:00').toLocaleDateString('en-GB',e.date.slice(0,4)===yNow?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'2-digit'}))+'</td><td>'+(e.note?badge(e.note):'')+esc(e.note||'–')+(e.rule?' <span title="Repeats every month">🔁</span>':'')+'</td><td><span class="chip"><span class="ic">'+esc(catIcon(c))+'</span>'+esc(c.name)+'</span></td><td class="n">'+(payOf(e.pay)?'<span class="pm" title="'+esc(payOf(e.pay).name)+'">'+esc(payOf(e.pay).icon)+'</span> ':'')+esc(money(+e.amount))+'</td><td class="act" style="white-space:nowrap"><button class="link" data-ed="'+esc(e.id)+'">Edit</button><button class="link" data-del="'+esc(e.id)+'">Delete</button></td></tr>'}).join('');
+  $('list').innerHTML=L.map(e=>{const c=cById(e.cat),g=gById(c.group);return'<tr class="er'+(e.id===editing?' on':'')+'" data-row="'+esc(e.id)+'" tabindex="0" title="Tap to change"><td class="d">'+esc(new Date(e.date+'T12:00').toLocaleDateString('en-GB',e.date.slice(0,4)===yNow?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'2-digit'}))+'</td><td>'+(e.note?badge(e.note):'')+esc(e.note||'–')+(e.rule?' <span title="Repeats every month">🔁</span>':'')+'</td><td><span class="chip"><span class="ic">'+esc(catIcon(c))+'</span>'+esc(c.name)+esc(subLbl(e))+'</span></td><td class="n">'+(payOf(e.pay)?'<span class="pm" title="'+esc(payOf(e.pay).name)+'">'+esc(payOf(e.pay).icon)+'</span> ':'')+esc(money(+e.amount))+'</td><td class="act" style="white-space:nowrap"><button class="link" data-ed="'+esc(e.id)+'">Edit</button><button class="link" data-del="'+esc(e.id)+'">Delete</button></td></tr>'}).join('');
   $('empty').innerHTML=L.length?'':searching?'<div class="empty">Nothing matches your search.</div>':'<div class="empty">No expenses in '+esc(pName(view,true))+'. Add one with the form.'+(E.length?'':'<br><br><button type="button" id="seed">Try it with example entries</button>')+'</div>';
   if($('seed'))$('seed').onclick=()=>{E=E.concat(sampleData());N=N.concat(sampleInc());changed()};
   // trend
@@ -744,7 +745,8 @@ function renderGroups(){
 }
 
 /* ================= form and actions ================= */
-function updHint(){if(inc){$('newbox').hidden=true;renderTiles();$('hint').innerHTML='Money in: <b>'+esc(inById(incCat).name)+'</b>';return}const v=$('cat').value;$('newbox').hidden=v!=='__new';renderTiles();if(v==='__new'){$('hint').textContent='';return}const c=cById(v);$('hint').innerHTML=c?'Goes under <b>'+esc(gById(c.group).name)+'</b>':''}
+function updHint(){updHint0();renderSub()}
+function updHint0(){if(inc){$('newbox').hidden=true;renderTiles();$('hint').innerHTML='Money in: <b>'+esc(inById(incCat).name)+'</b>';return}const v=$('cat').value;$('newbox').hidden=v!=='__new';renderTiles();if(v==='__new'){$('hint').textContent='';return}const c=cById(v);$('hint').innerHTML=c?'Goes under <b>'+esc(gById(c.group).name)+'</b>':''}
 /* suggestions from what you have entered before */
 let sugList=[];
 function pastNotes(){const m=new Map();
@@ -776,7 +778,7 @@ function ncIconGuess(){if(ncIconManual)return;const n=$('ncname').value.trim();c
 $('ncicon').onclick=()=>pickIcon(ic=>{$('ncicon').textContent=ic;ncIconManual=true});
 function ncGuess(){if(ncManual){ncIconGuess();return}const g=guessGroup($('ncname').value);$('ncgroup').value=g||'other';$('nchint').innerHTML=g?'Suggested group: <b>'+esc(gById(g).name)+'</b>':($('ncname').value.trim()?'No close match, so it goes in Other. Pick a group if you like.':'');ncIconGuess()}
 $('ncname').addEventListener('input',ncGuess);$('ncgroup').addEventListener('change',()=>{ncManual=true;$('nchint').textContent='';ncIconGuess()});
-function resetForm(){if(editFrom){const b=editFrom;editFrom=null;show(b)}editing=null;catTouched=false;ncManual=false;ncIconManual=false;tilesAll=false;repDayManual=false;$('repwrap').hidden=false;$('repbox').hidden=true;$('repnF').hidden=true;$('form').reset();$('date').value=today();$('ftitle').textContent='Add an expense';$('save').textContent='Add expense';$('cancel').hidden=true;$('fdel').hidden=true;$('newbox').hidden=true;document.querySelectorAll('tr.er.on').forEach(r=>r.classList.remove('on'));$('cat').value='groc';setMode('out');curPay=payOf(S.payDef)?S.payDef:((S.pays||[])[0]||{}).id;payTouched=false;renderPay();$('calcv').textContent='';$('hint').textContent='Type what it was and the category is picked for you.';$('sugg').hidden=true}
+function resetForm(){curSub=null;splitOn=false;splitVals={};if(editFrom){const b=editFrom;editFrom=null;show(b)}editing=null;catTouched=false;ncManual=false;ncIconManual=false;tilesAll=false;repDayManual=false;$('repwrap').hidden=false;$('repbox').hidden=true;$('repnF').hidden=true;$('form').reset();$('date').value=today();$('ftitle').textContent='Add an expense';$('save').textContent='Add expense';$('cancel').hidden=true;$('fdel').hidden=true;$('newbox').hidden=true;document.querySelectorAll('tr.er.on').forEach(r=>r.classList.remove('on'));$('cat').value='groc';setMode('out');curPay=payOf(S.payDef)?S.payDef:((S.pays||[])[0]||{}).id;payTouched=false;renderPay();$('calcv').textContent='';$('hint').textContent='Type what it was and the category is picked for you.';$('sugg').hidden=true}
 function saveExpense(){
   const amount=Math.round(calc($('amt').value)*100)/100;
   if(!(amount>0)||amount>1e9){$('hint').innerHTML='<span class="warn">Enter an amount above zero first.</span>';$('amt').focus();return}
@@ -793,6 +795,9 @@ function saveExpense(){
     if(ex)cat=ex.id;else{cat='c_'+newId();S.custom=(S.custom||[]).concat({id:cat,name,group:$('ncgroup').value||'other',kw:'',icon:$('ncicon').textContent||'📦'});S.su=Date.now()}}
   const old=editing&&E.find(e=>e.id===editing),wasEdit=!!old;
   const x={id:editing||newId(),amount,date:$('date').value||today(),cat,note:$('note').value.trim().slice(0,80),u:Date.now(),...(curPay?{pay:curPay}:{})};
+  {const sb=subsOf(cat);
+   if(splitOn&&sb.length>1){const pr=splitRead(amount,sb);if(!pr){$('splitbox').scrollIntoView({block:'center'});return}if(pr.length>1)x.parts=pr;else if(pr.length===1)x.sub=pr[0].s}
+   else if(curSub&&sb.some(z=>z.id===curSub))x.sub=curSub}
   let rule=null;
   if(!editing&&$('rep').checked){const day=Math.round(+$('repday').value);if(!(day>=1&&day<=31)){$('rephint').innerHTML='<span class="warn">Choose a day between 1 and 31.</span>';$('repday').focus();return}
     let count=null;if($('replen').value==='n'){count=Math.round(+$('repn').value);if(!(count>=2&&count<=600)){$('rephint').innerHTML='<span class="warn">Enter how many payments, 2 or more.</span>';$('repn').focus();return}}
@@ -871,7 +876,7 @@ $('save').onclick=saveExpense;
 $('form').addEventListener('submit',e=>{e.preventDefault();saveExpense()});
 $('form').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();saveExpense()}});
 $('cancel').onclick=resetForm;
-function startEdit(id){let e=E.find(x=>x.id===id),isIn=false;if(!e){e=N.find(x=>x.id===id);isIn=!!e}if(!e)return;catTouched=false;setMode(isIn?'in':'out');editing=e.id;catTouched=true;ncManual=false;$('newbox').hidden=true;$('repwrap').hidden=true;$('rep').checked=false;
+function startEdit(id){let e=E.find(x=>x.id===id),isIn=false;if(!e){e=N.find(x=>x.id===id);isIn=!!e}if(!e)return;curSub=e.sub||null;splitOn=!!(e.parts&&e.parts.length);splitVals={};(e.parts||[]).forEach(p=>splitVals[p.s]=String(p.a));catTouched=false;setMode(isIn?'in':'out');editing=e.id;catTouched=true;ncManual=false;$('newbox').hidden=true;$('repwrap').hidden=true;$('rep').checked=false;
   $('amt').value=e.amount;$('date').value=e.date;$('note').value=e.note||'';if(isIn)incCat=e.cat;else $('cat').value=cById(e.cat).id;curPay=e.pay&&payOf(e.pay)?e.pay:curPay;payTouched=true;renderPay();$('calcv').textContent='';updHint();if(e.rule)$('hint').innerHTML+=' · 🔁 one month of a regular '+(isIn?'income':'payment')+': changes here affect this month only';
   $('ftitle').textContent=isIn?'Change income':'Change expense';$('save').textContent='Save changes';$('cancel').hidden=false;$('fdel').hidden=false;
   document.querySelectorAll('tr.er').forEach(r=>r.classList.toggle('on',r.dataset.row===id));
@@ -926,6 +931,7 @@ $('addg').onclick=()=>{const n=$('ngname').value.trim().slice(0,30);if(!n||group
 /* ================= look and feel: logo, colours, home, friendly messages, tour ================= */
 const LOGO='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><g stroke-linejoin="round" stroke-linecap="round"><g transform="translate(16,2) scale(0.84)"><path d="M66 86C28 106 26 162 52 176C72 188 128 188 148 176C174 162 172 106 134 86Z" fill="#C98A2B" stroke="#633806" stroke-width="5"/><path d="M60 120C54 140 58 160 70 170" fill="none" stroke="#E0A84A" stroke-width="6" opacity=".7"/><path d="M84 86L116 86L112 74L88 74Z" fill="#C98A2B" stroke="#633806" stroke-width="5"/><path d="M88 75C80 66 70 56 66 46L134 46C130 56 120 66 112 75Z" fill="#C98A2B" stroke="#633806" stroke-width="5"/><path d="M84 51C88 60 92 68 94 74M116 51C112 60 108 68 106 74" stroke="#8A5A12" stroke-width="3" fill="none"/><ellipse cx="100" cy="46" rx="34" ry="9" fill="#C98A2B" stroke="#633806" stroke-width="5"/><ellipse cx="100" cy="46" rx="26" ry="5" fill="#4A2A05"/><ellipse cx="90" cy="44" rx="7" ry="3.2" fill="#F5C04A" stroke="#8A5A12" stroke-width="2"/><ellipse cx="106" cy="43" rx="7" ry="3.2" fill="#FAD27A" stroke="#8A5A12" stroke-width="2"/><g fill="none" stroke="#8A5A12" stroke-width="3.5"><path d="M50 152a15 15 0 0 1 30 0"/><path d="M84 160a16 16 0 0 1 32 0"/><path d="M120 150a15 15 0 0 1 30 0"/><path d="M66 124a14 14 0 0 1 28 0"/><path d="M104 120a14 14 0 0 1 28 0"/></g><rect x="80" y="76" width="40" height="10" rx="5" fill="#633806"/><ellipse cx="70" cy="76" rx="13" ry="7" transform="rotate(-25 70 76)" fill="none" stroke="#633806" stroke-width="5.5"/><ellipse cx="130" cy="76" rx="13" ry="7" transform="rotate(25 130 76)" fill="none" stroke="#633806" stroke-width="5.5"/><path d="M84 84C80 94 74 100 70 104M116 84C120 94 126 100 130 104" stroke="#633806" stroke-width="5.5" fill="none"/></g><g stroke="#8A5A12" stroke-width="3"><ellipse cx="30" cy="184" rx="15" ry="6" fill="#FAD27A"/><ellipse cx="54" cy="190" rx="15" ry="6" fill="#F5B83A"/><circle cx="26" cy="160" r="12" fill="#FAD27A"/><circle cx="26" cy="160" r="6" fill="none" stroke-width="2"/><ellipse cx="140" cy="190" rx="16" ry="6" fill="#F5B83A"/><ellipse cx="170" cy="182" rx="16" ry="6" fill="#FAD27A"/><circle cx="174" cy="152" r="14" fill="#FAD27A"/><circle cx="174" cy="152" r="7.5" fill="none" stroke-width="2"/><circle cx="168" cy="118" r="10" fill="#FAD27A"/></g></g></svg>';
 const LOGO_TILE='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" rx="44" fill="#E1F5EE"/><g stroke-linejoin="round" stroke-linecap="round"><g transform="translate(16,2) scale(0.84)"><path d="M66 86C28 106 26 162 52 176C72 188 128 188 148 176C174 162 172 106 134 86Z" fill="#C98A2B" stroke="#633806" stroke-width="5"/><path d="M60 120C54 140 58 160 70 170" fill="none" stroke="#E0A84A" stroke-width="6" opacity=".7"/><path d="M84 86L116 86L112 74L88 74Z" fill="#C98A2B" stroke="#633806" stroke-width="5"/><path d="M88 75C80 66 70 56 66 46L134 46C130 56 120 66 112 75Z" fill="#C98A2B" stroke="#633806" stroke-width="5"/><path d="M84 51C88 60 92 68 94 74M116 51C112 60 108 68 106 74" stroke="#8A5A12" stroke-width="3" fill="none"/><ellipse cx="100" cy="46" rx="34" ry="9" fill="#C98A2B" stroke="#633806" stroke-width="5"/><ellipse cx="100" cy="46" rx="26" ry="5" fill="#4A2A05"/><ellipse cx="90" cy="44" rx="7" ry="3.2" fill="#F5C04A" stroke="#8A5A12" stroke-width="2"/><ellipse cx="106" cy="43" rx="7" ry="3.2" fill="#FAD27A" stroke="#8A5A12" stroke-width="2"/><g fill="none" stroke="#8A5A12" stroke-width="3.5"><path d="M50 152a15 15 0 0 1 30 0"/><path d="M84 160a16 16 0 0 1 32 0"/><path d="M120 150a15 15 0 0 1 30 0"/><path d="M66 124a14 14 0 0 1 28 0"/><path d="M104 120a14 14 0 0 1 28 0"/></g><rect x="80" y="76" width="40" height="10" rx="5" fill="#633806"/><ellipse cx="70" cy="76" rx="13" ry="7" transform="rotate(-25 70 76)" fill="none" stroke="#633806" stroke-width="5.5"/><ellipse cx="130" cy="76" rx="13" ry="7" transform="rotate(25 130 76)" fill="none" stroke="#633806" stroke-width="5.5"/><path d="M84 84C80 94 74 100 70 104M116 84C120 94 126 100 130 104" stroke="#633806" stroke-width="5.5" fill="none"/></g><g stroke="#8A5A12" stroke-width="3"><ellipse cx="30" cy="184" rx="15" ry="6" fill="#FAD27A"/><ellipse cx="54" cy="190" rx="15" ry="6" fill="#F5B83A"/><circle cx="26" cy="160" r="12" fill="#FAD27A"/><circle cx="26" cy="160" r="6" fill="none" stroke-width="2"/><ellipse cx="140" cy="190" rx="16" ry="6" fill="#F5B83A"/><ellipse cx="170" cy="182" rx="16" ry="6" fill="#FAD27A"/><circle cx="174" cy="152" r="14" fill="#FAD27A"/><circle cx="174" cy="152" r="7.5" fill="none" stroke-width="2"/><circle cx="168" cy="118" r="10" fill="#FAD27A"/></g></g></svg>';
+const narrow=()=>{try{return matchMedia('(max-width: 600px)').matches}catch(e){return false}};
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
 function applyTheme(){let t='auto';try{t=localStorage.getItem('bic-theme')||'auto'}catch(e){}
   if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
@@ -977,10 +983,18 @@ function renderHome(rows,tot,gs){
   const f=friendly(rows,tot,gs);$('friend').hidden=!f;if(f)$('friend').innerHTML='<span class="fi">'+esc(f.ic)+'</span><span>'+esc(f.t)+'</span>';
   const mx=gs[0]?gs[0].v:1;
   $('top3').innerHTML=gs.slice(0,3).map(g=>'<div class="t3"><span>'+esc(gIcon(g))+' '+esc(g.name)+'</span><div class="b"><i style="width:'+Math.max(3,g.v/mx*100).toFixed(1)+'%;background:'+g.color+'"></i></div><b>'+esc(money(g.v,0))+'</b></div>').join('')||'<p class="note" style="margin:0">Your top spending groups show here once you add expenses.</p>';
-  const td=today(),yd=addDay(td,-1),rec=E.map(e=>({e,inc:false})).concat(N.map(e=>({e,inc:true}))).sort((a,b)=>b.e.date.localeCompare(a.e.date)||(b.e.u||0)-(a.e.u||0)).slice(0,5);
+  const td=today(),yd=addDay(td,-1),rec=E.map(e=>({e,inc:false})).concat(N.map(e=>({e,inc:true}))).sort((a,b)=>b.e.date.localeCompare(a.e.date)||(b.e.u||0)-(a.e.u||0)).slice(0,3);
   $('recent').innerHTML=rec.map(({e,inc})=>{const c=inc?inById(e.cat):cById(e.cat),col=inc?'#1d9e75':gById(c.group).color,d=e.date===td?'Today':e.date===yd?'Yesterday':new Date(e.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
-    return'<button type="button" class="rc" data-erow="'+esc(e.id)+'"><span class="ci" style="background:color-mix(in srgb,'+col+' 24%,var(--bg))">'+esc(inc?c.icon:catIcon(c))+'</span><span>'+esc(e.note||c.name)+'<small>'+esc(d)+' · '+esc(c.name)+'</small></span><b'+(inc?' class="down"':'')+'>'+(inc?'+ ':'')+esc(money(+e.amount))+'</b></button>'}).join('')||'<div class="empty">No expenses yet. Tap 🧾 Add to add your first one.</div>';
-  $('tipsSum').textContent=lastIns?'💡 '+lastIns+' tip'+(lastIns===1?'':'s')+' for you':'💡 Tips for you'}
+    return'<button type="button" class="rc" data-erow="'+esc(e.id)+'"><span class="ci" style="background:color-mix(in srgb,'+col+' 24%,var(--bg))">'+esc(inc?c.icon:catIcon(c))+'</span><span>'+esc(e.note||c.name)+'<small>'+esc(d)+' · '+esc(c.name)+esc(inc?'':subLbl(e))+'</small></span><b'+(inc?' class="down"':'')+'>'+(inc?'+ ':'')+esc(money(+e.amount))+'</b></button>'}).join('')||'<div class="empty">No expenses yet. Tap 🧾 Add to add your first one.</div>';
+  $('tipsSum').textContent=lastIns?lastIns+' tip'+(lastIns===1?'':'s')+' for you':'Tips';requestAnimationFrame(fitHome)}
+/* keep Home on one screen: drop recent rows (down to 1) until the buttons sit above the bottom bar */
+function fitHome(){if(tab!=='home')return;const rs=[...document.querySelectorAll('#recent .rc')];rs.forEach(r=>r.style.display='');
+  if(!$('hpTips').hidden||!$('hpMoney').hidden)return;const bar=$('tabbar').getBoundingClientRect(),lim=innerWidth>=900?innerHeight:bar.top;
+  for(let i=rs.length-1;i>0&&$('hbMoney').getBoundingClientRect().bottom>lim-4;i--)rs[i].style.display='none'}
+addEventListener('resize',()=>requestAnimationFrame(fitHome));
+function hpToggle(which){const on=$('hp'+which).hidden;for(const w of['Tips','Money']){const o=w===which&&on;$('hp'+w).hidden=!o;$('hb'+w).classList.toggle('on',o);$('hb'+w).setAttribute('aria-expanded',String(o))}
+  fitHome();if(on)setTimeout(()=>{try{$('hp'+which).scrollIntoView({behavior:RM()?'auto':'smooth',block:'nearest'})}catch(e){}},30)}
+$('hbTips').onclick=()=>hpToggle('Tips');$('hbMoney').onclick=()=>hpToggle('Money');
 /* welcome tour */
 const TOUR=[[null,'Welcome to Budget In Control','See where your money goes and keep more of it.'],
   ['🔒','Private by design','No account, no internet, no ads. Everything is locked with your password and stays on this device.'],
@@ -999,6 +1013,56 @@ $('tBack').onclick=()=>{if(tI>0){tI--;tPaint()}};
 $('tSkip').onclick=()=>{tI=TOUR.length-1;tPaint()};   // skipping still shows the recovery key screen
 {let x0=null;$('tBox').addEventListener('pointerdown',e=>{x0=e.clientX});$('tBox').addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)<60)return;if(dx<0&&tI<TOUR.length-1){tI++;tPaint()}else if(dx>0&&tI>0){tI--;tPaint()}})}
 
+/* ================= sub-categories and split receipts ================= */
+const DEF_SUBS={groc:[['meat','Meat and fish'],['veg','Fruit and veg'],['clean','Cleaning items'],['ogroc','Other groceries']]};
+function subsOf(cat){const m=S.subs||{};if(Array.isArray(m[cat]))return m[cat];return(DEF_SUBS[cat]||[]).map(([id,name])=>({id,name}))}
+function subName(cat,id){const x=subsOf(cat).find(z=>z.id===id);return x?x.name:'Not sorted'}
+function subLbl(e){if(e.parts&&e.parts.length)return' · split';return e.sub?' · '+subName(e.cat,e.sub):''}
+let curSub=null,splitOn=false,splitVals={},sbCat=null,sbDraft=[];
+function renderSub(){const v=$('cat').value,ok=!inc&&v&&v!=='__new'&&cById(v),sb=ok?subsOf(v):[];
+  $('subF').hidden=!ok||!sb.length;$('subAdd').hidden=!ok||!!sb.length;if(!ok||!sb.length){$('splitbox').hidden=true;return}
+  if(curSub&&!sb.some(z=>z.id===curSub))curSub=null;if(sb.length<2)splitOn=false;
+  $('subchips').innerHTML=sb.map(z=>'<button type="button" class="pchip'+(!splitOn&&curSub===z.id?' sel':'')+'" data-sub="'+esc(z.id)+'" aria-pressed="'+(!splitOn&&curSub===z.id)+'">'+esc(z.name)+'</button>').join('')+
+    (sb.length>1?'<button type="button" class="pchip'+(splitOn?' sel':'')+'" id="splitBtn" aria-pressed="'+splitOn+'">✂️ Split</button>':'')+'<button type="button" class="pchip" id="subEdit">✏️ Edit</button>';
+  $('splitbox').hidden=!splitOn;if(splitOn)renderSplit(sb)}
+function renderSplit(sb){const last=sb[sb.length-1];
+  $('splitrows').innerHTML=sb.map(z=>'<div class="srow"><span>'+esc(z.name)+'</span>'+(z.id===last.id?'<b id="splitRest">–</b>':'<input type="text" inputmode="decimal" autocomplete="off" data-split="'+esc(z.id)+'" value="'+esc(splitVals[z.id]||'')+'" placeholder="0.00" aria-label="'+esc(z.name)+' amount">')+'</div>').join('');splitCalc()}
+function splitCalc(){const tot=Math.round(calc($('amt').value)*100)/100,sb=subsOf($('cat').value);let used=0,bad=false;
+  for(const z of sb.slice(0,-1)){const t=String(splitVals[z.id]||'').trim();if(!t)continue;const v=calc(t);if(!(v>=0)){bad=true;continue}used+=v}
+  used=Math.round(used*100)/100;const rest=tot>0?Math.round((tot-used)*100)/100:null,r=$('splitRest');if(r)r.textContent=rest===null?'–':money(Math.max(0,rest));
+  $('splithint').innerHTML=bad?'<span class="warn">Check the amounts: use numbers only.</span>':!(tot>0)?'Type the total amount at the top first.':rest<0?'<span class="warn">The parts add up to '+esc(money(used))+', more than the total of '+esc(money(tot))+'.</span>':'Total '+esc(money(tot))+' · shared out '+esc(money(used))+' · rest '+esc(money(rest))+' to '+esc(sb[sb.length-1].name);
+  return{tot,used,rest,bad}}
+function splitRead(amount,sb){const r=splitCalc();if(r.bad||r.rest<0){return null}const out=[];
+  for(const z of sb.slice(0,-1)){const t=String(splitVals[z.id]||'').trim();if(!t)continue;const v=Math.round(calc(t)*100)/100;if(v>0)out.push({s:z.id,a:v})}
+  if(r.rest>0)out.push({s:sb[sb.length-1].id,a:r.rest});return out}
+$('subchips').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.id==='splitBtn'){splitOn=!splitOn;if(splitOn)curSub=null;renderSub();if(splitOn)setTimeout(()=>{const i=$('splitrows').querySelector('input');if(i)i.focus()},30);return}
+  if(b.id==='subEdit'){openSubs($('cat').value);return}
+  if(b.dataset.sub){splitOn=false;curSub=curSub===b.dataset.sub?null:b.dataset.sub;renderSub()}});
+$('splitrows').addEventListener('input',ev=>{const i=ev.target.closest('input[data-split]');if(!i)return;splitVals[i.dataset.split]=i.value;splitCalc()});
+$('amt').addEventListener('input',()=>{if(splitOn)splitCalc()});
+$('subAddBtn').onclick=()=>openSubs($('cat').value);
+function openSubs(cat){if(!cat||!cById(cat))return;sbCat=cat;sbDraft=subsOf(cat).map(z=>({...z}));$('sbTitle').textContent='Sub-categories of '+catIcon(cById(cat))+' '+cById(cat).name;$('sbErr').textContent='';$('sbNew').value='';sbPaint();$('vSubs').hidden=false;if(!sbDraft.length)setTimeout(()=>$('sbNew').focus(),50)}
+function sbPaint(){$('sbRows').innerHTML=sbDraft.map((z,i)=>'<div class="ctl sbrow"><input value="'+esc(z.name)+'" maxlength="30" data-sbi="'+i+'" aria-label="Name"><button type="button" class="link" data-sbx="'+i+'" aria-label="Remove '+esc(z.name)+'">Remove</button></div>').join('')||'<p class="note">None yet. Add the first one below.</p>'}
+$('sbRows').addEventListener('input',ev=>{const i=ev.target.closest('input[data-sbi]');if(i)sbDraft[+i.dataset.sbi].name=i.value});
+$('sbRows').addEventListener('click',ev=>{const b=ev.target.closest('button[data-sbx]');if(!b)return;sbDraft.splice(+b.dataset.sbx,1);sbPaint()});
+function sbAdd(){const n=$('sbNew').value.trim().slice(0,30);$('sbErr').textContent='';if(!n){$('sbErr').textContent='Type a name first.';return}
+  if(sbDraft.some(z=>z.name.trim().toLowerCase()===n.toLowerCase())){$('sbErr').textContent='That one is already there.';return}
+  if(sbDraft.length>=12){$('sbErr').textContent='Up to 12 sub-categories per category.';return}
+  sbDraft.push({id:'s_'+newId(),name:n});$('sbNew').value='';sbPaint();$('sbNew').focus()}
+$('sbAdd').onclick=sbAdd;$('sbNew').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();sbAdd()}});
+$('sbCancel').onclick=()=>{$('vSubs').hidden=true};
+$('sbDone').onclick=()=>{if($('sbNew').value.trim()){sbAdd();if($('sbErr').textContent)return}
+  const clean=sbDraft.map(z=>({id:z.id,name:z.name.trim().slice(0,30)})).filter(z=>z.name);
+  S.subs={...(S.subs||{}),[sbCat]:clean};S.su=Date.now();$('vSubs').hidden=true;changed();renderSub();toast('Sub-categories saved',false)};
+function renderSubStats(rows){const out={};
+  for(const e of rows){const sb=subsOf(e.cat);if(!sb.length&&!e.sub&&!e.parts)continue;const o=out[e.cat]||(out[e.cat]={});
+    if(e.parts&&e.parts.length)for(const p of e.parts){const k=sb.some(z=>z.id===p.s)?p.s:'_';o[k]=(o[k]||0)+(+p.a)}
+    else{const k=e.sub&&sb.some(z=>z.id===e.sub)?e.sub:'_';o[k]=(o[k]||0)+(+e.amount)}}
+  const blocks=Object.entries(out).filter(([c,o])=>Object.keys(o).some(k=>k!=='_')).map(([c,o])=>{const cc=cById(c),tt=Object.values(o).reduce((a,b)=>a+b,0),ent=Object.entries(o).sort((a,b)=>a[0]==='_'?1:b[0]==='_'?-1:b[1]-a[1]),mx=Math.max(...ent.map(x=>x[1])),col=gById(cc.group).color;
+    return'<div class="subc"><h3><span>'+esc(catIcon(cc))+' '+esc(cc.name)+'</span><span>'+esc(money(tt,0))+'</span></h3>'+ent.map(([k,v])=>'<div class="t3"><span>'+esc(k==='_'?'Not sorted':subName(c,k))+'</span><div class="b"><i style="width:'+Math.max(3,v/mx*100).toFixed(1)+'%;background:'+(k==='_'?'var(--line)':col)+'"></i></div><b>'+esc(money(v,0))+'</b></div>').join('')+'</div>'});
+  $('subStats').innerHTML=blocks.length?'<h2 class="sh" style="margin-top:28px">Inside your categories</h2>'+blocks.join(''):''}
+
 /* ================= screens and the bottom bar ================= */
 let tab='home',sub='',editFrom=null;
 function show(t,s2,noHist){tab=t;sub=s2||'';
@@ -1008,7 +1072,7 @@ function show(t,s2,noHist){tab=t;sub=s2||'';
   if(!noHist){const h='#'+t+(sub?'-'+sub:'');if(location.hash!==h){try{history.pushState(null,'',h)}catch(e){try{location.hash=h}catch(x){}}}}
   try{window.scrollTo(0,0)}catch(e){}
   document.querySelectorAll('[data-scr]').forEach(el=>{if(!el.hidden){replay(el,'fade');if(t==='stats'||t==='home')replay(el,'grow')}});
-  if(t==='home'){heroPaint(true);if(jigPending){jigPending=false;setTimeout(jiggle,280)}}
+  if(t==='home'){heroPaint(true);requestAnimationFrame(fitHome);if(jigPending){jigPending=false;setTimeout(jiggle,280)}}
   if(t==='more')renderMore();
   if(t==='add'&&!editing)setTimeout(()=>{try{$('amt').focus({preventScroll:true})}catch(e){}},60)}
 function fromHash(){const m=(location.hash||'').slice(1).split('-'),t=['home','add','list','stats','more'].includes(m[0])?m[0]:'home';if(editing&&t!=='add'){editFrom=null;resetForm()}show(t,t==='more'?m[1]||'':'',true)}

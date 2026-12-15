@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#e1f5ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1513" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -362,13 +362,55 @@ details.tips.t1{background:color-mix(in srgb,#f5b83a 16%,var(--bg))}
 .grow .yr .bars i,.grow .lim .bar i,.grow .t3 .b i{animation:gx .55s ease-out;transform-origin:left}
 .grow .donut svg{animation:fade .5s ease-out}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* one-screen Home, fixed title bar, sub-categories */
+.brand .bs{display:none}
+header.band{position:sticky;top:0;z-index:15;background:var(--bg)}
+html{scroll-padding-top:90px}
+.hbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.hbtn{border-radius:16px;min-height:50px;font-size:15px;background:var(--panel);border-color:transparent;padding:6px 10px}
+.hbtn.t1{background:color-mix(in srgb,#f5b83a 18%,var(--bg))}
+.hbtn.on{border-color:var(--acc)}
+.hpanel{margin-top:10px}.hpanel .ins{margin-top:0}
+.opt0{font-weight:400;color:var(--mute)}
+.subadd{margin:-6px 0 14px}.subadd .link{font-size:15px;color:var(--acc)}
+.splitbox{margin-top:10px;background:var(--panel);border-radius:14px;padding:12px}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 8em;gap:10px;align-items:center;margin:6px 0}
+.srow input{min-height:44px}.srow b{text-align:right;padding-right:12px}
+.sbrow{flex-wrap:nowrap;margin-bottom:8px}.sbrow input{flex:1;min-width:0}
+.subc h3{display:flex;justify-content:space-between;font-size:17px;margin:16px 0 4px}
+.veil{align-items:flex-start}.veil>.box{margin-top:auto;margin-bottom:auto}
+.veil .box>.ctl:last-child{position:sticky;bottom:-24px;background:var(--bg);padding:10px 0 24px;margin-bottom:-24px;z-index:1}
+@media(max-width:600px){
+ header.band{padding-top:max(10px,env(safe-area-inset-top,0px));padding-bottom:0}
+ header .top{flex-wrap:nowrap;gap:8px;padding-bottom:8px;align-items:center}
+ .brand{font-size:17px;gap:7px;flex:1 1 auto;min-width:0}
+ .brand .bn{display:none}.brand .bs{display:inline}
+ .brand .logo{width:34px;height:34px;border-radius:10px}
+ header .ctl{gap:4px;flex:none;flex-wrap:nowrap}
+ header .ctl button{min-height:38px;padding:2px 10px}
+ .mon{min-width:0;font-size:15px}
+ .band[data-scr=home]{padding-top:12px}
+ .hero{padding:14px 16px 12px;border-radius:22px}
+ .hero .hl,.hero .hs{font-size:14px}
+ .hero .hbig{font-size:clamp(36px,11vw,46px)}
+ .hlogo{width:58px;height:58px}
+ .hcoin{right:32px}
+ .hbar{margin:10px 0 6px}
+ .friend{padding:8px 12px;font-size:14px;margin-top:8px}
+ .sh{font-size:16px;margin:14px 0 2px}
+ .t3{padding:2px 0;font-size:14px}
+ .rc{padding:6px 2px;gap:10px;grid-template-columns:36px minmax(0,1fr) auto}
+ .rc .ci{width:36px;height:36px;font-size:18px}
+ .hbtns{margin-top:10px}.hbtn{min-height:46px;font-size:14px}
+}
 @media print{.panel form,#form,button{display:none}}
 </style>
 </head>
 <body>
 
 <header class="band"><div class="wrap top">
-  <h1 class="brand"><span class="logo" aria-hidden="true"></span><span>Budget In Control</span></h1>
+  <h1 class="brand"><span class="logo" aria-hidden="true"></span><span class="bn">Budget In Control</span><span class="bs">InControl</span></h1>
   <div class="ctl">
     <span class="ctl" id="monnav"><button id="prev" aria-label="Previous month">‹</button><span class="mon" id="mon"></span><button id="next" aria-label="Next month">›</button></span>
     <button id="lockNow" class="lockbtn" title="Lock now" aria-label="Lock now">🔒<span class="lt"> Lock</span></button>
@@ -390,8 +432,9 @@ details.tips.t1{background:color-mix(in srgb,#f5b83a 16%,var(--bg))}
   <div id="top3"></div>
   <h2 class="sh">Recent <button type="button" class="link" data-tab="list">See all</button></h2>
   <div id="recent"></div>
-  <details class="tips t1" id="tipsBox"><summary id="tipsSum">💡 Tips for you</summary><div><div class="ins" id="ins"></div></div></details>
-  <details class="tips"><summary>💶 Money in and out</summary><div><div class="money" id="money"></div></div></details>
+  <div class="hbtns"><button type="button" class="hbtn t1" id="hbTips" aria-expanded="false">💡 <span id="tipsSum">Tips</span></button><button type="button" class="hbtn" id="hbMoney" aria-expanded="false">💶 Money in and out</button></div>
+  <div class="hpanel" id="hpTips" hidden><div class="ins" id="ins"></div></div>
+  <div class="hpanel" id="hpMoney" hidden><div class="money" id="money"></div></div>
 </div></section>
 
 <section class="band" data-scr="add"><div class="wrap narrow">
@@ -407,6 +450,11 @@ details.tips.t1{background:color-mix(in srgb,#f5b83a 16%,var(--bg))}
     <div class="sugg" id="sugg" hidden></div>
     <div class="fld"><label>Category</label><div class="tiles" id="tiles" role="group" aria-label="Category"></div><select id="cat" hidden aria-hidden="true" tabindex="-1"></select></div>
     <p class="hint" id="hint"></p>
+    <div class="fld subf" id="subF" hidden><label>Sub-category <span class="opt0">(optional)</span></label>
+      <div class="pchips" id="subchips"></div>
+      <div class="splitbox" id="splitbox" hidden><p class="note" style="margin:0 0 8px">Type how much of the total was each part. Whatever is left goes to the last one.</p><div id="splitrows"></div><p class="hint" id="splithint" style="margin:6px 0 0"></p></div>
+    </div>
+    <p class="subadd" id="subAdd" hidden><button type="button" class="link" id="subAddBtn">+ Add sub-categories</button></p>
     <div class="fld" id="payF"><label>Paid with</label><div class="pchips" id="pchips"></div></div>
     <div id="repwrap">
       <label class="rep"><input type="checkbox" id="rep"> 🔁 Repeat every month</label>
@@ -450,6 +498,7 @@ details.tips.t1{background:color-mix(in srgb,#f5b83a 16%,var(--bg))}
       <div id="rows"></div>
     </div>
   </div>
+  <div id="subStats"></div>
 </div></section>
 
 <section class="band" data-scr="stats" style="padding-top:0"><div class="wrap">
@@ -462,7 +511,7 @@ details.tips.t1{background:color-mix(in srgb,#f5b83a 16%,var(--bg))}
   <div>
     <h2 id="calh">Spending by day</h2>
     <div class="cal" id="cal"></div>
-    <p class="note">Darker days cost more. Click a day to list only its expenses.</p>
+    <p class="note">Darker days cost more. Tap a day to list only its expenses.</p>
   </div>
   <div>
     <h2>Monthly limits</h2>
@@ -668,6 +717,14 @@ details.tips.t1{background:color-mix(in srgb,#f5b83a 16%,var(--bg))}
   <h2>Choose a colour</h2><p id="colText"></p>
   <div class="swatch" id="swatch"></div>
   <div class="ctl" style="margin-top:16px"><button type="button" id="colAuto">Automatic colour</button><button type="button" id="colCancel">Cancel</button></div>
+</div></div>
+
+<div class="veil dim" id="vSubs" hidden><div class="box"><h2 id="sbTitle">Sub-categories</h2>
+  <p style="font-size:15px">Split a category into smaller parts, like Meat and fish or Cleaning items. Removing one keeps your expenses; they just show as not sorted.</p>
+  <div id="sbRows"></div>
+  <div class="ctl" style="flex-wrap:nowrap"><input id="sbNew" maxlength="30" placeholder="New, e.g. Baby items" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="sbAdd">Add</button></div>
+  <p class="err" id="sbErr"></p>
+  <div class="ctl"><button type="button" class="go" id="sbDone">Save</button><button type="button" id="sbCancel">Cancel</button></div>
 </div></div>
 
 <div class="veil dim" id="vGoal" hidden><div class="box"><h2 id="gTitle">New savings goal</h2>
