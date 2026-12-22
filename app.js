@@ -57,7 +57,7 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){return''}})();
 const CUR0='EUR';
 const blank=()=>({currency:CUR0,subs:{},plan:{},custom:[],groups:[],moves:{},icons:{},badges:{},rules:[],goals:[],pays:[{id:'card',name:'Card',icon:'💳'},{id:'cash',name:'Cash',icon:'💵'}],payDef:'card',payBy:{},mstart:1,imaps:{},deleted:{},limits:{},idle:10,lastBackup:0,su:0});
-let dayF=null;
+let dayF=null,hf='all';
 let S=blank(),E=[],N=[],view=ymOf(today()),editing=null,catTouched=false,ncManual=false,lastDel=null;
 const money=(v,dp)=>(v<0?'-':'')+SYM[S.currency]+Math.abs(v||0).toLocaleString('en-GB',{minimumFractionDigits:dp??2,maximumFractionDigits:dp??2});
 const groups=()=>GROUPS.concat((S.groups||[]).map(g=>({kw:'',...g})));
@@ -100,7 +100,7 @@ const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const cryptoOK=!!(window.crypto&&crypto.subtle&&window.isSecureContext);
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
 let dek=null,pwWrap=null,bioWrap=null,recWrap=null,legacy=null,legacyData=null;
-/* Recovery key: 24 characters (120 random bits) that unlock the data key on their own. */
+/* Spare key: 24 characters (120 random bits) that unlock the data key on their own. */
 const RKA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const rkNorm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 function rkMake(){let s='';for(const b of rnd(24))s+=RKA[b%32];return s.match(/.{4}/g).join('-')}
@@ -126,7 +126,7 @@ async function unseal(env,pw){
   if(env.v===1){const k=await derive(pw,unb64(env.salt),env.iter);return{data:JSON.parse(td.decode(await aesDec(k,env)))}}
   let key,viaRec=false;
   try{const k=await derive(pw,unb64(env.pw.salt),env.pw.iter);key=await importDek(await aesDec(k,env.pw))}
-  catch(e){if(env.rec&&rkNorm(pw).length===24){key=await recOpen(env,pw);viaRec=true}else throw e}   // the recovery key also opens it
+  catch(e){if(env.rec&&rkNorm(pw).length===24){key=await recOpen(env,pw);viaRec=true}else throw e}   // the spare key also opens it
   return{data:JSON.parse(td.decode(await aesDec(key,env))),dek:key,pw:env.pw,rec:env.rec||null,viaRec};
 }
 /* The encrypted vault lives in IndexedDB (room for hundreds of MB). Older versions kept it in localStorage:
@@ -202,7 +202,7 @@ async function autoBoot(){if(!fsOK)return;try{autoH=await idbDo('readonly',s=>s.
 let idleT=null;
 function bumpIdle(){clearTimeout(idleT);const m=+S.idle;if(dek&&m>0)idleT=setTimeout(lock,m*60000)}
 ['pointerdown','keydown','scroll'].forEach(ev=>addEventListener(ev,bumpIdle,{passive:true}));
-async function lock(){if(!dek)return;await saveP;await writeNow();dek=null;pwWrap=null;bioWrap=null;recWrap=null;E=[];N=[];S=blank();$('vRec').hidden=true;$('vAskPw').hidden=true;$('app').hidden=true;$('list').innerHTML='';showLock()}
+async function lock(){if(!dek)return;await saveP;await writeNow();dek=null;pwWrap=null;bioWrap=null;recWrap=null;E=[];N=[];S=blank();$('vRec').hidden=true;$('vAskPw').hidden=true;$('app').hidden=true;$('list').innerHTML='';suOff();closeSheets();for(const v of['vNews','vTour','vDel'])$(v).hidden=true;showLock()}
 /* With fingerprint on, the app still asks for the password once every two weeks so it is not forgotten. */
 const PWT='bic-pwt',PWDAYS=14;
 function pwStamp(){try{localStorage.setItem(PWT,String(Date.now()))}catch(e){}}
@@ -218,7 +218,7 @@ async function bioUnlock(quiet){if(bioBusy||dek)return;const raw=readRaw();if(!r
   bioBusy=false}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!dek&&!$('vLock').hidden&&!$('lBio').hidden)setTimeout(()=>bioUnlock(true),250)});
 let fails=0,waitUntil=0;
-function opened(data,key,pw,bio,rec){dek=key;pwWrap=pw;bioWrap=bio||null;recWrap=rec||null;load(data);if(runRules())persist();fails=0;$('vLock').hidden=true;$('app').hidden=false;$('lErr').textContent='';view=pOf(today());render();bumpIdle();autoBoot();ensureRec()}
+function opened(data,key,pw,bio,rec){dek=key;pwWrap=pw;bioWrap=bio||null;recWrap=rec||null;load(data);if(runRules())persist();fails=0;$('vLock').hidden=true;$('app').hidden=false;$('lErr').textContent='';view=pOf(today());render();bumpIdle();autoBoot();ensureRec();setTimeout(newsCheck,500)}
 async function unlockPw(){if(Date.now()<waitUntil){$('lErr').textContent='Too many tries. Wait '+Math.ceil((waitUntil-Date.now())/1000)+' seconds.';return}$('lGo').disabled=true;$('lErr').textContent='Checking…';
   try{const raw=readRaw(),pw=$('lpw').value;
     if(!raw&&legacy){const r=await unseal(legacy,pw);await newVault(pw);pwStamp();legacy=null;opened(r.data,dek,pwWrap,null,null);try{localStorage.removeItem('my-spending-v1')}catch(x){}toast('Your data has been moved to the new, safer format.',false)}
@@ -234,6 +234,7 @@ $('wSet').onclick=async()=>{const a=$('w1').value,b=$('w2').value;
   if(a.length<6){$('wErr').textContent='Use at least 6 characters.';return}if(a!==b){$('wErr').textContent='The two passwords are different.';return}
   $('wSet').disabled=true;await newVault(a);pwStamp();$('wSet').disabled=false;$('vWelcome').hidden=true;
   if(legacyData){load(legacyData);legacyData=null;try{localStorage.removeItem('my-spending-v1')}catch(x){}}
+  newsSeen();if(SUP.on){S.born=Date.now();changed();bumpIdle();suNext();return}
   changed();bumpIdle();await ensureRec();
   if(bioAvail)toast('You can also turn on fingerprint unlock: More, then Backup and security.',false)};
 $('wRestore').onclick=()=>{$('vWelcome').hidden=true;openRestore(true)};
@@ -241,7 +242,7 @@ $('wRestore').onclick=()=>{$('vWelcome').hidden=true;openRestore(true)};
 /* ================= password ================= */
 function openPw(mode){$('vPw').dataset.mode=mode;$('pwErr').textContent='';['pw0','pw1','pw2'].forEach(i=>$(i).value='');
   $('pwTitle').textContent=mode==='set'?'Choose a password':mode==='new'?'Choose a new password':'Change password';
-  $('pwText').textContent=mode==='new'?'You are in. Choose a new password now. Your data and your recovery key stay the same.':'Your data is encrypted with it on this device and in every backup you save from now on. If you forget it, your recovery key gets you back in.';
+  $('pwText').textContent=mode==='new'?'You are in. Choose a new password now. Your data and your spare key stay the same.':'Your data is encrypted with it on this device and in every backup you save from now on. If you forget it, your spare key gets you back in.';
   $('pwOldF').hidden=mode!=='change';$('pwCancel').hidden=mode!=='change';$('vPw').hidden=false}
 $('pwBtn').onclick=()=>openPw('change');$('pwCancel').onclick=()=>{$('vPw').hidden=true};
 $('pwSave').onclick=async()=>{const mode=$('vPw').dataset.mode;
@@ -263,7 +264,7 @@ $('backup').onclick=async()=>{const prev=S.lastBackup;S.lastBackup=Date.now();co
 let rData=null,rEnv=null;
 function openRestore(fromWelcome){rData=null;rEnv=null;$('rfile').value='';$('rpw').value='';$('rpwF').hidden=true;$('rErr').textContent='';$('rInfo').textContent='';$('rMerge').disabled=$('rReplace').disabled=true;$('vRestore').dataset.w=fromWelcome?'1':'';$('rMerge').hidden=!!fromWelcome;$('rReplace').textContent=fromWelcome?'Restore':'Replace everything';$('vRestore').hidden=false}
 $('restore').onclick=()=>openRestore(false);
-$('rCancel').onclick=()=>{$('vRestore').hidden=true;if($('vRestore').dataset.w)$('vWelcome').hidden=false};
+$('rCancel').onclick=()=>{$('vRestore').hidden=true;if($('vRestore').dataset.w){if(SUP.on)suGo('welcome');else $('vWelcome').hidden=false}};
 $('rfile').onchange=async()=>{const f=$('rfile').files[0];if(!f)return;$('rErr').textContent='';
   try{rEnv=JSON.parse(await f.text());if(rEnv.app!=='my-spending')throw 0}catch(e){$('rErr').textContent='This is not a backup from this app.';return}
   if(rEnv.enc){$('rpwF').hidden=false;$('rpw').focus();$('rInfo').textContent='This backup is encrypted. Enter the password it was saved with.'}else tryRestore()};
@@ -271,12 +272,12 @@ $('rpw').addEventListener('keydown',e=>{if(e.key==='Enter')tryRestore()});$('rpw
 let rPass='';
 async function tryRestore(){if(!rEnv)return;try{rPass=$('rpw').value;const r=await unseal(rEnv,rPass);rData=r.data;rData._dek=r.dek;rData._pw=r.pw;rData._rec=r.rec;
   const n=(rData.E||[]).length;$('rErr').textContent='';$('rInfo').textContent='Found '+n+' expense'+(n===1?'':'s')+(rEnv.created?' saved on '+new Date(rEnv.created).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'')+'.';$('rMerge').disabled=$('rReplace').disabled=false}
-  catch(e){rData=null;$('rErr').textContent=rEnv.enc?'That password (or recovery key) does not open this backup.':'The backup could not be read.'}}
-async function finishRestore(msg){const fromW=$('vRestore').dataset.w;$('vRestore').hidden=true;
+  catch(e){rData=null;$('rErr').textContent=rEnv.enc?'That password (or spare key) does not open this backup.':'The backup could not be read.'}}
+async function finishRestore(msg){const fromW=$('vRestore').dataset.w;$('vRestore').hidden=true;if(fromW){suEnd();newsSeen()}
   if(fromW&&!dek){  // a new device takes the backup's password
     if(rData._dek){dek=rData._dek;pwWrap=rData._pw;recWrap=rData._rec||null;if(rData._rec&&rkNorm(rPass).length===24)setTimeout(()=>openPw('new'),50)}else if(rPass.length>=6&&rkNorm(rPass).length!==24)await newVault(rPass);else{view=pOf(today());render();openPw('set');toast(msg,false);return}}
   view=pOf(today());runRules();changed();bumpIdle();toast(msg,false);ensureRec()}
-$('rReplace').onclick=()=>{if(!rData)return;const keep=dek&&!$('vRestore').dataset.w?{rk:S.rk,rkOk:S.rkOk}:null;load(rData);if(keep){S.rk=keep.rk;S.rkOk=keep.rkOk}finishRestore('Restored '+E.length+' expenses')};
+$('rReplace').onclick=()=>{if(!rData)return;const keep=dek&&!$('vRestore').dataset.w?{rk:S.rk,rkOk:S.rkOk,rkAt:S.rkAt,rkSeen:S.rkSeen}:null;load(rData);if(keep){Object.assign(S,keep)}finishRestore('Restored '+E.length+' expenses')};
 $('rMerge').onclick=()=>{if(!rData)return;const before=E.length;mergeIn(rData);finishRestore('Merged: '+(E.length-before)+' new expense'+(E.length-before===1?'':'s')+' added')};
 function mergeIn(d){
   const inS={...blank(),...(d.S||{})},del={...(S.deleted||{})};
@@ -300,24 +301,25 @@ $('autoBtn').onclick=async()=>{try{
   autoErr='';if(autoOK)autoWrite(await seal({S,E,N},true))}catch(e){}renderSafe()};
 $('autoOff').onclick=async()=>{autoH=null;autoOK=false;try{await idbDo('readwrite',s=>s.delete('h'))}catch(e){}renderSafe()};
 
-/* ================= recovery key, forgot password ================= */
+/* ================= spare key, forgot password ================= */
 async function ensureRec(force){if(!dek)return;
-  if(force||!recWrap||!S.rk){S.rk=rkMake();await setRec(S.rk);S.rkOk=false;persist();render()}
+  if(force||!recWrap||!S.rk){S.rk=rkMake();await setRec(S.rk);S.rkOk=false;S.rkSeen=false;persist();render()}
   if(!S.rkOk)showRec('confirm')}
-function showRec(mode){$('vRec').dataset.mode=mode;$('rkCode').textContent=S.rk||'';$('rkOk').checked=false;$('rkLast').value='';$('rkErr').textContent='';
-  $('rkConfirm').hidden=mode==='view';$('rkGo').textContent=mode==='view'?'Close':'Continue';$('rkGo').disabled=mode!=='view';$('vRec').hidden=false}
-function rkCheck(){if($('vRec').dataset.mode==='view')return;$('rkGo').disabled=!($('rkOk').checked&&rkNorm($('rkLast').value).length===4)}
-$('rkOk').addEventListener('change',rkCheck);$('rkLast').addEventListener('input',rkCheck);
-$('rkGo').onclick=()=>{if($('vRec').dataset.mode!=='view'){if(rkNorm($('rkLast').value)!==rkNorm(S.rk).slice(-4)){$('rkErr').textContent='Those are not the last 4 characters. Check what you wrote down.';return}S.rkOk=true;changed();toast('Recovery key saved. Keep it somewhere safe.',false)}$('vRec').hidden=true};
+function showRec(mode){const v=$('vRec');v.dataset.mode=mode;v.classList.remove('saved');$('rkCode').textContent=S.rk||'';$('rkErr').textContent='';$('rkCopy').textContent='📋 Copy';$('rkPic').textContent='🖼️ Save as picture';
+  $('rkGo').textContent=mode==='view'?'Close':SUP.on?'Next':'Done';$('rkGo').disabled=mode!=='view';v.hidden=false;v.scrollTop=0}
+/* saving or copying the key is enough to go on; Home asks once, a few days later, whether it was kept */
+function rkSaved(msg){$('vRec').classList.add('saved');$('rkErr').textContent=msg;$('rkGo').disabled=false}
+$('rkGo').onclick=()=>{$('vRec').hidden=true;if($('vRec').dataset.mode==='view'){if(!S.rkSeen){S.rkSeen=true;changed()}return}
+  S.rkOk=true;S.rkAt=Date.now();S.rkSeen=false;changed();if(SUP.on)suNext();else{toast('Spare key saved. Keep it somewhere safe.',false);newsCheck()}};
 $('rkCopy').onclick=async()=>{const b=$('rkCopy');let ok=false;
   try{await navigator.clipboard.writeText(S.rk||'');ok=true}catch(e){try{const r=document.createRange();r.selectNodeContents($('rkCode'));const g=getSelection();g.removeAllRanges();g.addRange(r);ok=document.execCommand('copy');g.removeAllRanges()}catch(x){}}
-  b.textContent=ok?'✓ Copied':'Copy did not work: press and hold the key to copy it';clearTimeout(b.t);b.t=setTimeout(()=>b.textContent='📋 Copy',3000)};
+  rkSaved(ok?'✓ Copied. Paste it somewhere safe.':'Copy did not work. Press and hold the key to copy it.');b.textContent=ok?'✓ Copied':'📋 Copy';clearTimeout(b.t);b.t=setTimeout(()=>b.textContent='📋 Copy',3000)};
 async function rkPicture(){const c=document.createElement('canvas'),W=1000,H=600,x=c.getContext('2d');c.width=W;c.height=H;
   const F='system-ui,"Segoe UI",Roboto,Arial,sans-serif';
   const draw=async withLogo=>{x.textAlign='left';x.fillStyle='#ffffff';x.fillRect(0,0,W,H);x.fillStyle='#e1f5ee';x.fillRect(0,0,W,150);
     let tx=44;if(withLogo){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(LOGO_TILE.replace('<svg ','<svg width="200" height="200" '));await im.decode();x.drawImage(im,40,24,104,104);tx=170}
     x.fillStyle='#085041';x.font='bold 42px '+F;x.fillText('Budget In Control',tx,92);
-    x.fillStyle='#1f2a27';x.font='bold 34px '+F;x.fillText('Your recovery key',44,222);
+    x.fillStyle='#1f2a27';x.font='bold 34px '+F;x.fillText('Your spare key',44,222);
     x.fillStyle='#e1f5ee';x.fillRect(44,250,912,124);x.strokeStyle='#0f6e56';x.lineWidth=3;x.setLineDash([12,8]);x.strokeRect(44,250,912,124);x.setLineDash([]);
     x.fillStyle='#085041';x.font='bold 48px ui-monospace,Menlo,Consolas,"Courier New",monospace';x.textAlign='center';x.fillText(S.rk||'',W/2,330);x.textAlign='left';
     x.fillStyle='#5d6a66';x.font='26px '+F;x.fillText('Made on '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),44,430);
@@ -327,29 +329,29 @@ async function rkPicture(){const c=document.createElement('canvas'),W=1000,H=600
   let b=null;try{await draw(true);b=await blob()}catch(e){b=null}
   if(!b){await draw(false);b=await blob()}return b}
 $('rkPic').onclick=async()=>{const btn=$('rkPic'),b=await rkPicture();if(!b){btn.textContent='Could not make the picture';return}
-  const ok=await saveFile('budget-in-control-recovery-key.png',b,'image/png');if(ok){btn.textContent='✓ Picture saved';clearTimeout(btn.t);btn.t=setTimeout(()=>btn.textContent='🖼️ Save as picture',3000)}};
+  const nm='budget-in-control-spare-key.png';let ok=true;if(/Android/i.test(navigator.userAgent))download(nm,b,'image/png');else ok=await saveFile(nm,b,'image/png');if(ok){rkSaved('✓ Saved. If your photos copy to the cloud, it goes there too.');btn.textContent='✓ Picture saved';clearTimeout(btn.t);btn.t=setTimeout(()=>btn.textContent='🖼️ Save as picture',3000)}};
 let apCb=null;
 function askPw(title,text,cb){$('apTitle').textContent=title;$('apText').textContent=text;$('apPw').value='';$('apErr').textContent='';apCb=cb;$('vAskPw').hidden=false;setTimeout(()=>$('apPw').focus(),50)}
 async function apCheck(){try{await unseal(readRaw(),$('apPw').value)}catch(e){$('apErr').textContent='That password is not right.';return}pwStamp();$('vAskPw').hidden=true;const cb=apCb;apCb=null;cb&&cb()}
 $('apGo').onclick=apCheck;$('apPw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apCheck()}});$('apNo').onclick=()=>{$('vAskPw').hidden=true;apCb=null};
-$('rkShow').onclick=()=>askPw('Show your recovery key','Enter your password first, so nobody else can see the key.',()=>showRec(S.rkOk?'view':'confirm'));
-$('rkNew').onclick=()=>askPw('Make a new recovery key','Your old key will stop working, and you will need to write down the new one.',()=>ensureRec(true));
+$('rkShow').onclick=()=>askPw('Show your spare key','Enter your password first, so nobody else can see the key.',()=>showRec(S.rkOk?'view':'confirm'));
+$('rkNew').onclick=()=>askPw('Make a new spare key','Your old key will stop working, and you will need to write down the new one.',()=>ensureRec(true));
 $('lForgot').onclick=()=>{const raw=readRaw()||legacy,canBio=!!(raw&&raw.bio&&bioAvail),canRec=!!(raw&&raw.rec);
   $('rvBioF').hidden=!canBio;$('rvKeyF').hidden=!canRec;$('rvKey').value='';
-  $('rvErr').textContent=canBio||canRec?'':'This device has no recovery key or fingerprint unlock set up yet, so only the password can open it.';$('vRecover').hidden=false};
+  $('rvErr').textContent=canBio||canRec?'':'This device has no spare key or fingerprint unlock set up yet, so only the password can open it.';$('vRecover').hidden=false};
 $('rvCancel').onclick=()=>{$('vRecover').hidden=true};
 $('rvBio').onclick=async()=>{const raw=readRaw();$('rvErr').textContent='';
   try{const k=await bioOpen(raw);$('vRecover').hidden=true;opened(JSON.parse(td.decode(await aesDec(k,raw))),k,raw.pw,raw.bio,raw.rec);openPw('new')}
-  catch(e){$('rvErr').textContent='Fingerprint did not work. Try your recovery key.'}};
+  catch(e){$('rvErr').textContent='Fingerprint did not work. Try your spare key.'}};
 async function rvTry(){const raw=readRaw();$('rvErr').textContent='Checking…';
   try{const k=await recOpen(raw,$('rvKey').value);$('vRecover').hidden=true;opened(JSON.parse(td.decode(await aesDec(k,raw))),k,raw.pw,raw.bio,raw.rec);openPw('new')}
-  catch(e){$('rvErr').textContent='That recovery key does not match. Check each group of 4 characters.'}}
+  catch(e){$('rvErr').textContent='That spare key does not match. Check each group of 4 characters.'}}
 $('rvGo').onclick=rvTry;$('rvKey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rvTry()}});
 
 /* ================= confirm dialog ================= */
 let cFn=null;function ask(title,text,yes,fn){$('cTitle').textContent=title;$('cText').textContent=text;$('cYes').textContent=yes;cFn=fn;$('vConfirm').hidden=false}
 $('cYes').onclick=()=>{$('vConfirm').hidden=true;cFn&&cFn()};$('cNo').onclick=()=>$('vConfirm').hidden=true;
-async function eraseAll(){dek=null;RAW=null;try{for(const k of[KEY,'my-spending-v1',PWT,'bic-tour'])localStorage.removeItem(k)}catch(e){}try{await vDo('readwrite',st=>st.delete('env'))}catch(e){}try{await idbDo('readwrite',s=>s.delete('h'))}catch(e){}location.reload()}
+async function eraseAll(){dek=null;RAW=null;try{for(const k of[KEY,'my-spending-v1',PWT,'bic-tour','bic-news'])localStorage.removeItem(k)}catch(e){}try{await vDo('readwrite',st=>st.delete('env'))}catch(e){}try{await idbDo('readwrite',s=>s.delete('h'))}catch(e){}location.reload()}
 function clearRecords(){E=[];N=[];S.goals=[];S.rules=[];lastDel=null;dayF=null;S.su=Date.now();view=pOf(today());heroShown=null;changed();
   toast('Your records are cleared. Your password, categories and settings are kept.',false)}
 const delGuard=(t,x,fn)=>{$('vDel').hidden=true;if(dek)askPw(t,x,fn);else fn()};
@@ -481,7 +483,7 @@ function insights(){
   if(wt>0){const i=wd.indexOf(Math.max(...wd)),share=wd[i]/wt;if(share>=.2){const nm=['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'][i];out.push({k:'',t:'You spend most on '+nm,s:Math.round(share*100)+'% of day-to-day spending in the last 90 days falls on '+nm+'.'})}}
   const big=rows.filter(e=>!recN.has((e.note||'').toLowerCase().trim())).sort((a,b)=>b.amount-a.amount)[0];
   if(big)out.push({k:'',t:'Biggest one-off: '+money(+big.amount,0),s:(big.note||cById(big.cat).name)+' on '+new Date(big.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long'})+'.'});
-  if(dek&&S.rk&&!S.rkOk)out.push({k:'bad',t:'Save your recovery key',s:'Without it, a forgotten password means your data is lost for good. Open More, then Backup and security.'});
+  if(dek&&S.rk&&!S.rkOk)out.push({k:'bad',t:'Save your spare key',s:'Without it, a forgotten password means your data is lost for good. Open More, then Backup and security.'});
   const lb=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
   if((E.length||N.length)&&!autoOK&&(lb===null||lb>=7))out.push({k:'bad',t:lb===null?'No backup yet':'Last backup '+lb+' days ago',s:'Save a backup file so a broken or lost device does not cost you your records.'});
   return out;
@@ -491,8 +493,12 @@ function insights(){
 function arc(cx,cy,r0,r1,a0,a1){const p=(r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)];const L=a1-a0>Math.PI?1:0;
   const[x0,y0]=p(r1,a0),[x1,y1]=p(r1,a1),[x2,y2]=p(r0,a1),[x3,y3]=p(r0,a0);
   return'M'+x0+' '+y0+'A'+r1+' '+r1+' 0 '+L+' 1 '+x1+' '+y1+'L'+x2+' '+y2+'A'+r0+' '+r0+' 0 '+L+' 0 '+x3+' '+y3+'Z'}
+/* "December 2026" when it fits beside the name, "Dec 2026" when it does not */
+function fitMonth(){const el=$('mon');if(MS()!==1){el.textContent=pName(view,!narrow());return}el.textContent=mName(view,true);if(!narrow())return;
+  const b=document.querySelector('.brand'),t=document.querySelector('header .top');if(!$('monnav').hidden&&b.clientWidth&&(b.scrollWidth>b.clientWidth+1||t.scrollWidth>t.clientWidth+1))el.textContent=new Date(view+'-01T12:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'})}
+addEventListener('resize',()=>requestAnimationFrame(fitMonth));
 function render(){
-  $('mon').textContent=pName(view,!narrow());$('cur').value=S.currency;$('idle').value=String(S.idle??10);
+  fitMonth();requestAnimationFrame(fitMonth);$('cur').value=S.currency;$('idle').value=String(S.idle??10);
   const rows=monthRows(view),tot=sum(rows),prev=sum(monthRows(addM(view,-1)));
   $('total').textContent=money(tot);
   if(prev>0&&tot>0){const p=Math.round((tot-prev)/prev*100);$('chg').innerHTML='<span class="'+(p>0?'up':'down')+'" style="font-weight:700">'+(p>0?'▲ ':'▼ ')+Math.abs(p)+'%</span> <span style="color:var(--mute)">vs '+esc(MS()===1?mName(addM(view,-1)):'last month')+' ('+esc(money(prev,0))+')</span>'}
@@ -507,19 +513,23 @@ function render(){
   $('donut').innerHTML='<svg viewBox="0 0 200 200" role="img" aria-label="Share of spending by group">'+(gs.length===1?'<circle cx="100" cy="100" r="79" fill="none" stroke="'+gs[0].color+'" stroke-width="34"><title>'+esc(gs[0].name)+'</title></circle>':gs.length?segs:'<circle cx="100" cy="100" r="79" fill="none" stroke="var(--soft)" stroke-width="34"/>')+'</svg><div class="c"><b>'+(gs[0]?Math.round(gs[0].v/tot*100)+'%':'–')+'</b><span>'+(gs[0]?'goes on '+esc(gs[0].name):'no spending yet')+'</span></div>';
   $('rows').innerHTML=gs.map(g=>{const sub=cats().filter(c=>c.group===g.id&&byC[c.id]).sort((a,b)=>byC[b.id]-byC[a.id]).map(c=>esc(catIcon(c))+' '+esc(c.name)+' '+esc(money(byC[c.id],0))).join(' · ');
     return'<div class="row"><i class="dot" style="background:'+g.color+'"></i><span class="nm">'+esc(gIcon(g))+' '+esc(g.name)+'</span><span class="pc">'+Math.round(g.v/tot*100)+'%</span><span class="amt">'+esc(money(g.v))+'</span><span class="sub">'+sub+'</span></div>'}).join('')||'<p class="note" style="margin:0">Add an expense and the breakdown by group appears here.</p>';
-  renderSubStats(rows);renderIO();
+  renderSubStats(rows);renderIO();renderStiles(rows,tot,gs);
   // insights
   const ins=insights();lastIns=ins.length;
   $('ins').innerHTML=ins.length?ins.map(i=>'<div class="in '+i.k+'"><b>'+esc(i.t)+'</b>'+esc(i.s)+'</div>').join(''):'<div class="in">Once you have a few weeks of expenses, patterns and warnings show up here.</div>';
   // list
   if(dayF&&pOf(dayF)!==view)dayF=null;
   const q=$('q').value.trim().toLowerCase(),qr=$('qr').value,searching=!!q||qr!=='p';
-  const L=(searching?searchRows(q,qr):rows.filter(e=>!dayF||e.date===dayF)).sort((a,b)=>b.date.localeCompare(a.date)||(b.u||0)-(a.u||0));
-  $('listh').innerHTML=searching?'Search results':dayF?'Expenses on '+esc(new Date(dayF+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long'}))+' <button type="button" class="link" data-allm="1" style="font-size:15px">show whole month</button>':'Expenses in '+esc(pName(view,true));
-  $('qsum').hidden=!searching;if(searching)$('qsum').innerHTML=L.length+' expense'+(L.length===1?'':'s')+' · <b>'+esc(money(sum(L)))+'</b> <button type="button" class="link" id="qclear">Clear search</button>';
+  const inS=new Set(N);let L=searching?searchRows(q,qr):dayF?rows.filter(e=>e.date===dayF):rows.concat(N.filter(e=>pOf(e.date)===view));
+  if(!dayF||searching)L=L.filter(e=>hf==='all'||(hf==='in')===inS.has(e));
+  L.sort((a,b)=>b.date.localeCompare(a.date)||(b.u||0)-(a.u||0));
+  document.querySelectorAll('#hf button').forEach(b=>b.classList.toggle('on',b.dataset.hf===(dayF&&!searching?'out':hf)));
+  $('listh').innerHTML=searching?'Search results':dayF?'Expenses on '+esc(new Date(dayF+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long'}))+' <button type="button" class="link" data-allm="1" style="font-size:15px">show whole month</button>':(hf==='in'?'Money in, ':hf==='out'?'Spent in ':'History, ')+esc(pName(view,true));
+  {const Li=L.filter(e=>inS.has(e)),Lo=L.filter(e=>!inS.has(e)),bits=[];if(Lo.length)bits.push('Spent <b>'+esc(money(sum(Lo)))+'</b>');if(Li.length)bits.push('Money in <b class="down">'+esc(money(sum(Li)))+'</b>');
+  $('qsum').hidden=!searching&&!L.length;$('qsum').innerHTML=(searching?L.length+' found'+(bits.length?' · ':''):'')+bits.join(' · ')+(searching?' <button type="button" class="link" id="qclear">Clear search</button>':'')}
   const yNow=today().slice(0,4);
-  $('list').innerHTML=L.map(e=>{const c=cById(e.cat),g=gById(c.group);return'<tr class="er'+(e.id===editing?' on':'')+'" data-row="'+esc(e.id)+'" tabindex="0" title="Tap to change"><td class="d">'+esc(new Date(e.date+'T12:00').toLocaleDateString('en-GB',e.date.slice(0,4)===yNow?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'2-digit'}))+'</td><td>'+(e.note?badge(e.note):'')+esc(e.note||'–')+(e.rule?' <span title="Repeats every month">🔁</span>':'')+'</td><td><span class="chip"><span class="ic">'+esc(catIcon(c))+'</span>'+esc(c.name)+esc(subLbl(e))+'</span></td><td class="n">'+(payOf(e.pay)?'<span class="pm" title="'+esc(payOf(e.pay).name)+'">'+esc(payOf(e.pay).icon)+'</span> ':'')+esc(money(+e.amount))+'</td><td class="act" style="white-space:nowrap"><button class="link" data-ed="'+esc(e.id)+'">Edit</button><button class="link" data-del="'+esc(e.id)+'">Delete</button></td></tr>'}).join('');
-  $('empty').innerHTML=L.length?'':searching?'<div class="empty">Nothing matches your search.</div>':'<div class="empty">No expenses in '+esc(pName(view,true))+'. Add one with the form.'+(E.length?'':'<br><br><button type="button" id="seed">Try it with example entries</button>')+'</div>';
+  $('list').innerHTML=L.map(e=>{const isI=inS.has(e),c=isI?inById(e.cat):cById(e.cat);return'<tr class="er'+(e.id===editing?' on':'')+'" data-row="'+esc(e.id)+'" tabindex="0" title="Tap to change"><td class="d">'+esc(new Date(e.date+'T12:00').toLocaleDateString('en-GB',e.date.slice(0,4)===yNow?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'2-digit'}))+'</td><td>'+(e.note?badge(e.note):'')+esc(e.note||'–')+(e.rule?' <span title="Repeats every month">🔁</span>':'')+'<small class="lc">'+esc(isI?c.icon:catIcon(c))+' '+esc(c.name)+esc(subLbl(e,isI))+'</small></td><td class="tc"><span class="chip"><span class="ic">'+esc(isI?c.icon:catIcon(c))+'</span>'+esc(c.name)+esc(subLbl(e,isI))+'</span></td><td class="n'+(isI?' down':'')+'">'+(isI?'+ ':'')+(payOf(e.pay)&&!isI?'<span class="pm" title="'+esc(payOf(e.pay).name)+'">'+esc(payOf(e.pay).icon)+'</span> ':'')+esc(money(+e.amount))+'</td><td class="act" style="white-space:nowrap"><button class="link" data-ed="'+esc(e.id)+'">Edit</button><button class="link" data-del="'+esc(e.id)+'">Delete</button></td></tr>'}).join('');
+  $('empty').innerHTML=L.length?'':searching?'<div class="empty">Nothing matches your search.</div>':'<div class="empty">'+(hf==='in'?'No money in for ':'Nothing in ')+esc(pName(view,true))+' yet.'+(E.length?'':'<br><br><button type="button" id="seed">Try it with example entries</button>')+'</div>';
   if($('seed'))$('seed').onclick=()=>{E=E.concat(sampleData());N=N.concat(sampleInc());changed()};
   // trend
   const ms=Array.from({length:12},(_,i)=>addM(view,i-11)),vals=ms.map(x=>sum(monthRows(x))),mx=Math.max(...vals,1);
@@ -867,17 +877,17 @@ $('form').addEventListener('click',ev=>{const b=ev.target.closest('[data-shut]')
 function renderMoney(rows){const inl=N.filter(e=>pOf(e.date)===view).sort((a,b)=>a.date.localeCompare(b.date)),tin=sum(inl),tout=sum(rows),sav=goalSaved(view),left=tin-tout-sav,isCur=view===pOf(today());
   const byP={};for(const e of rows){const p=payOf(e.pay);if(p)byP[p.id]=(byP[p.id]||0)+(+e.amount)}
   const pl=(S.pays||[]).filter(p=>byP[p.id]).map(p=>esc(p.icon)+' '+esc(p.name)+' <b>'+esc(money(byP[p.id],0))+'</b>').join(' · ');
-  if(!tin){$('money').innerHTML='<div class="mrow"><span>Money in this month</span><b>–</b></div><p class="note" style="margin:0">Add your salary or other income to see how much you have left. <button type="button" class="link" data-mode="in" data-go="1">Add money in</button></p>'+(pl?'<div class="ilist">'+pl+'</div>':'');return}
+  if(!tin){$('money').innerHTML='<div class="mrow"><span>Money in this month</span><b>–</b></div><p class="note" style="margin:0">Add your salary or other income to see how much you have left.</p>'+(pl?'<div class="ilist">'+pl+'</div>':'');return}
   const dl=isCur?pLen(view)-pDay()+1:0;
   const isb={};for(const e of inl){const k='in:'+e.cat;if(e.parts&&e.parts.length)for(const p of e.parts){const n=subName(k,p.s);isb[n]=(isb[n]||0)+(+p.a)}else if(e.sub){const n=subName(k,e.sub);isb[n]=(isb[n]||0)+(+e.amount)}}
   const isl=Object.entries(isb).sort((a,b)=>b[1]-a[1]).map(([n,v])=>esc(n)+' <b>'+esc(money(v,0))+'</b>').join(' · ');
-  $('money').innerHTML='<div class="mrow"><span>💶 Money in</span><b>'+esc(money(tin))+'</b></div>'+(isl?'<div class="ilist isub">'+isl+'</div>':'')+'<div class="ilist">'+inl.map(e=>'<button type="button" class="link" data-erow="'+esc(e.id)+'">'+esc(inById(e.cat).icon)+' '+esc(e.note||inById(e.cat).name)+' '+esc(money(+e.amount,0))+(e.rule?' 🔁':'')+'</button>').join('')+'</div>'+
+  $('money').innerHTML='<div class="mrow"><span>💶 Money in</span><b>'+esc(money(tin))+'</b></div>'+(isl?'<div class="ilist isub">'+isl+'</div>':'')+inl.map(e=>'<button type="button" class="mi" data-erow="'+esc(e.id)+'"><span>'+esc(inById(e.cat).icon)+' '+esc(e.note||inById(e.cat).name)+(e.rule?' 🔁':'')+'</span><b>'+esc(money(+e.amount,0))+'</b><span aria-label="Change">✏️</span></button>').join('')+
     '<div class="mrow"><span>Spent</span><b>− '+esc(money(tout))+'</b></div>'+(sav?'<div class="mrow"><span>🎯 Put into goals</span><b>− '+esc(money(sav))+'</b></div>':'')+
     '<div class="mrow mleft"><span>Left</span><b class="'+(left<0?'up':'')+'">'+esc(money(left))+'</b></div>'+(isCur&&left>0&&dl>0?'<p class="note" style="margin:0">About '+esc(money(left/dl,0))+' a day for the next '+dl+' day'+(dl===1?'':'s')+'.</p>':'')+(pl?'<div class="ilist" style="margin-top:4px">'+pl+'</div>':'')}
 /* search */
 function searchRows(q,qr){const cp=pOf(today()),y=today().slice(0,4),from3=pStart(addM(cp,-2)),tk=q.split(/\s+/).filter(Boolean);
   const inR=e=>qr==='p'?pOf(e.date)===view:qr==='3'?e.date>=from3:qr==='y'?e.date.slice(0,4)===y:true;
-  return E.filter(e=>{if(!inR(e))return false;if(!tk.length)return true;const c=cById(e.cat),g=gById(c.group),p=payOf(e.pay);
+  const nS=new Set(N);return E.concat(N).filter(e=>{if(!inR(e))return false;if(!tk.length)return true;const nI=nS.has(e),c=nI?inById(e.cat):cById(e.cat),g=nI?{name:'income money in'}:gById(c.group),p=nI?null:payOf(e.pay);
     const h=((e.note||'')+' '+c.name+' '+g.name+' '+(p?p.name:'')+' '+e.amount).toLowerCase();return tk.every(t=>h.includes(t))})}
 $('q').addEventListener('input',render);$('qr').addEventListener('change',render);
 /* savings goals */
@@ -932,7 +942,9 @@ document.addEventListener('keydown',ev=>{const r=ev.target.closest&&ev.target.cl
 document.addEventListener('click',ev=>{const row=ev.target.closest('tr[data-row]');if(row&&!ev.target.closest('button')){startEdit(row.dataset.row);return}
   const t=ev.target.closest('button');if(!t)return;
   if(t.dataset.tour){openTour(false);return}
-  if(t.dataset.tab){if(editing&&t.dataset.tab!=='add')resetForm();show(t.dataset.tab,t.dataset.sub||'');return}
+  if(t.dataset.hf){hf=t.dataset.hf;dayF=null;render();return}
+  if(t.dataset.hist){hf=t.dataset.hist;dayF=null;$('q').value='';$('qr').value='p';render();show('list');return}
+  if(t.dataset.tab){if(t.dataset.tab==='list'&&hf!=='all'){hf='all';render()}if(editing&&t.dataset.tab!=='add')resetForm();show(t.dataset.tab,t.dataset.sub||'');return}
   if(t.dataset.sg){useSugg(+t.dataset.sg);return}
   if(t.dataset.mode){if(t.dataset.go)resetForm();catTouched=false;setMode(t.dataset.mode);if(t.dataset.go)show('add');return}
   if(t.dataset.it){incCat=t.dataset.it;catTouched=true;updHint();return}
@@ -985,7 +997,7 @@ document.querySelectorAll('.logo').forEach(el=>el.innerHTML=LOGO);
 $('theme').onchange=()=>{try{localStorage.setItem('bic-theme',$('theme').value)}catch(e){}applyTheme()};
 $('friendOn').onchange=()=>{S.friendly=$('friendOn').checked;S.su=Date.now();changed()};
 function replay(el,cls){if(!el)return;el.classList.remove(cls);if(RM())return;void el.offsetWidth;el.classList.add(cls)}
-function celebrate(){jigPending=true;const t=$('tick');if(RM())return;t.hidden=false;replay(t,'pop');clearTimeout(celebrate.t);celebrate.t=setTimeout(()=>{t.hidden=true;t.classList.remove('pop')},950)}
+function celebrate(){jigPending=true;if(coachOn){coachEnd();setTimeout(()=>{show('home');toast('That\'s it, you\'re all set! Add what you spend as you go.',false)},1000)}const t=$('tick');if(RM())return;t.hidden=false;replay(t,'pop');clearTimeout(celebrate.t);celebrate.t=setTimeout(()=>{t.hidden=true;t.classList.remove('pop')},950)}
 let jigPending=false,lastIns=0;
 function jiggle(){replay($('heroCoin'),'drop');setTimeout(()=>replay($('heroLogo'),'jig'),330)}
 /* the big number on Home rolls to its new value */
@@ -999,7 +1011,7 @@ function heroPaint(anim){if(heroShown===null){for(const k in NUMS)NUMS[k].shown=
   if(heroDuoOn){rollTo('heroSpent',heroSpentT,anim);rollTo('heroLeft',heroTarget,anim)}else rollTo('heroBig',heroTarget,anim)}
 function streak(){const ds=new Set(E.map(e=>e.date));let d=today(),n=0;if(!ds.has(d))d=addDay(d,-1);while(ds.has(d)&&n<4000){n++;d=addDay(d,-1)}return n}
 function friendly(rows,tot,gs){if(S.friendly===false)return null;
-  if(!E.length&&!N.length)return{ic:'👋',t:'Add your first expense with the 🧾 Add button. It only takes a few seconds.'};
+  if(!E.length&&!N.length)return null;
   const isCur=view===pOf(today()),out=[];
   for(const g of S.goals||[]){const sv=(g.adds||[]).reduce((t,a)=>t+(+a.a||0),0);if(!(g.target>0))continue;
     if(sv>=g.target)out.push([9,'🎉','You reached your '+g.name+' goal. Well done!']);else if(sv>=g.target/2)out.push([4,'🎯','Halfway to your '+g.name+' goal. Keep going!'])}
@@ -1015,6 +1027,11 @@ function friendly(rows,tot,gs){if(S.friendly===false)return null;
     if(tin>0&&left>0&&dleft<=3&&tot/tin<=day/len+.05)out.push([5,'📅',(MS()===1?'Only '+dleft+' day'+(dleft===1?'':'s')+' left this month':'Payday in '+dleft+' day'+(dleft===1?'':'s'))+'. You\'re on track!'])}
   const lb=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
   if(lb!==null&&lb>=14)out.push([2,'💾','It\'s been '+lb+' days since your last backup. Save one from More, then Backup and security.']);
+  // new users hear about one extra at a time
+  if(S.born){const d=Math.floor((Date.now()-S.born)/864e5);
+    if(d>=3&&d<=6&&!(S.goals||[]).length)out.push([1,'🎯','Saving for something? You can set a savings goal in More.']);
+    if(d>=8&&d<=11&&!planCount())out.push([1,'📊','Want to plan your month? Try the Budget plan in More.']);
+    if(d>=13&&d<=16&&!Object.keys(S.limits||{}).length)out.push([1,'🚦','You can set a monthly limit, for example for eating out. Look in Stats.'])}
   out.sort((a,b)=>b[0]-a[0]);return out[0]?{ic:out[0][1],t:out[0][2]}:null}
 function renderHome(rows,tot,gs){
   const isCur=view===pOf(today()),tin=sum(N.filter(e=>pOf(e.date)===view)),sav=goalSaved(view),left=tin-tot-sav,when=isCur?'this month':'in '+pName(view,true);
@@ -1022,7 +1039,7 @@ function renderHome(rows,tot,gs){
   heroDuoOn=tin>0;$('heroDuo').hidden=!heroDuoOn;$('heroBig').hidden=heroDuoOn;
   if(tin>0){key='left'+view;val=Math.abs(left);heroSpentT=tot;$('heroL').textContent=(isCur?'This month':pName(view,true));
     $('heroL2').textContent=left<0?'Over':'Left';$('heroDuo').classList.toggle('over',left<0);
-    {const L=Math.max(money(tot,0).length,money(Math.abs(left),0).length);$('heroDuo').dataset.len=L<=6?'s':L<=8?'m':'l'}
+    {const L=Math.max(money(tot,0).length,money(Math.abs(left),0).length);$('heroDuo').dataset.len=L<=5?'s':L<=7?'m':'l'}
     const dl=isCur?pLen(view)-pDay()+1:0,used=Math.min(1,Math.max(0,(tot+sav)/tin));bar=used;
     sub='of '+money(tin,0)+' coming in'+(isCur?' · '+dl+' day'+(dl===1?'':'s')+(MS()===1?' left':' to payday'):'');
     if(isCur){amber=left<0||used>pDay()/pLen(view)+.05;s2=left<0?money(-left,0)+' more than came in':(amber?'Spending a bit fast':'On track')+' · about '+money(left/dl,0)+' a day to spend'}
@@ -1034,25 +1051,28 @@ function renderHome(rows,tot,gs){
   $('heroS').textContent=sub;$('heroBarW').hidden=bar===null;if(bar!==null){$('heroBar').style.width=(bar*100).toFixed(1)+'%';$('heroBarW').classList.toggle('amber',amber)}
   if(key!==heroKey){heroKey=key;heroShown=null}heroTarget=val;if(tab==='home'||heroShown===null)heroPaint(tab==='home');
   const f=friendly(rows,tot,gs);$('friend').hidden=!f;if(f)$('friend').innerHTML='<span class="fi">'+esc(f.ic)+'</span><span>'+esc(f.t)+'</span>';
+  if(S.rkOk&&S.rkAt&&!S.rkSeen&&E.length&&Date.now()-S.rkAt>3*864e5){$('friend').hidden=false;$('friend').innerHTML='<span class="fi">🔑</span><span>Did you keep your spare key somewhere safe?<span class="ctl" style="margin-top:8px"><button type="button" id="rkYes">Yes, I did</button><button type="button" id="rkAgain">Save it again</button></span></span>';
+    $('rkYes').onclick=()=>{S.rkSeen=true;changed()};$('rkAgain').onclick=()=>$('rkShow').click()}
   const mx=gs[0]?gs[0].v:1;
   $('top3').innerHTML=gs.slice(0,3).map(g=>'<div class="t3"><span>'+esc(gIcon(g))+' '+esc(g.name)+'</span><div class="b"><i style="width:'+Math.max(3,g.v/mx*100).toFixed(1)+'%;background:'+g.color+'"></i></div><b>'+esc(money(g.v,0))+'</b></div>').join('')||'<p class="note" style="margin:0">Your top spending groups show here once you add expenses.</p>';
   const td=today(),yd=addDay(td,-1),rec=E.map(e=>({e,inc:false})).concat(N.map(e=>({e,inc:true}))).sort((a,b)=>b.e.date.localeCompare(a.e.date)||(b.e.u||0)-(a.e.u||0)).slice(0,3);
   $('recent').innerHTML=rec.map(({e,inc})=>{const c=inc?inById(e.cat):cById(e.cat),col=inc?'#1d9e75':gById(c.group).color,d=e.date===td?'Today':e.date===yd?'Yesterday':new Date(e.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
     return'<button type="button" class="rc" data-erow="'+esc(e.id)+'"><span class="ci" style="background:color-mix(in srgb,'+col+' 24%,var(--bg))">'+esc(inc?c.icon:catIcon(c))+'</span><span>'+esc(e.note||c.name)+'<small>'+esc(d)+' · '+esc(c.name)+esc(subLbl(e,inc))+'</small></span><b'+(inc?' class="down"':'')+'>'+(inc?'+ ':'')+esc(money(+e.amount))+'</b></button>'}).join('')||'<div class="empty">No expenses yet. Tap 🧾 Add to add your first one.</div>';
+  $('calm').hidden=!!E.length;$('homeMore').hidden=!E.length;$('topH').hidden=$('top3').hidden=E.length<3;const few=!lastIns||E.length<5;$('hbTips').hidden=few;if(few)$('hpTips').hidden=true;
   $('tipsSum').textContent=lastIns?lastIns+' tip'+(lastIns===1?'':'s')+' for you':'Tips';requestAnimationFrame(fitHome)}
 /* keep Home on one screen: drop recent rows (down to 1) until the buttons sit above the bottom bar */
 function fitHome(){if(tab!=='home')return;const rs=[...document.querySelectorAll('#recent .rc')];rs.forEach(r=>r.style.display='');
-  if(!$('hpTips').hidden||!$('hpMoney').hidden)return;const bar=$('tabbar').getBoundingClientRect(),lim=innerWidth>=900?innerHeight:bar.top;
+  if(!$('hpTips').hidden)return;const bar=$('tabbar').getBoundingClientRect(),lim=innerWidth>=900?innerHeight:bar.top;
   for(let i=rs.length-1;i>0&&$('hbMoney').getBoundingClientRect().bottom>lim-4;i--)rs[i].style.display='none'}
 addEventListener('resize',()=>requestAnimationFrame(fitHome));
-function hpToggle(which){const on=$('hp'+which).hidden;for(const w of['Tips','Money']){const o=w===which&&on;$('hp'+w).hidden=!o;$('hb'+w).classList.toggle('on',o);$('hb'+w).setAttribute('aria-expanded',String(o))}
-  fitHome();if(on)setTimeout(()=>{try{$('hp'+which).scrollIntoView({behavior:RM()?'auto':'smooth',block:'nearest'})}catch(e){}},30)}
-$('hbTips').onclick=()=>hpToggle('Tips');$('hbMoney').onclick=()=>hpToggle('Money');
+function hpToggle(){const o=$('hpTips').hidden;$('hpTips').hidden=!o;$('hbTips').classList.toggle('on',o);$('hbTips').setAttribute('aria-expanded',String(o));
+  fitHome();if(o)setTimeout(()=>{try{$('hpTips').scrollIntoView({behavior:RM()?'auto':'smooth',block:'nearest'})}catch(e){}},30)}
+$('hbTips').onclick=hpToggle;$('hbMoney').onclick=$('heroLeftB').onclick=()=>{$('vMoney').hidden=false;$('vMoney').scrollTop=0};$('moneyOk').onclick=()=>{$('vMoney').hidden=true};
 /* welcome tour */
 const TOUR=[[null,'Welcome to Budget In Control','See where your money goes and keep more of it.'],
   ['🔒','Private by design','No account, no internet, no ads. Everything is locked with your password and stays on this device.'],
   ['🧾','Add in seconds','Tap 🧾 Add, then type the amount and where. Dunnes, Circle K or Lidl: the category is picked for you.'],
-  ['🔑','One important thing','You\'ll get a recovery key. It\'s the only way back in if you forget your password. Nobody, not even us, can reset it for you.']];
+  ['🔑','One important thing','Keep your spare key safe. It\'s the only way back in if you forget your password. Nobody, not even us, can reset it for you.']];
 let tI=0,tFirst=false;
 function openTour(first){tFirst=!!first;tI=0;$('vTour').hidden=false;tPaint()}
 function tPaint(){const[ic,h,p]=TOUR[tI],last=tI===TOUR.length-1;
@@ -1063,7 +1083,7 @@ function tPaint(){const[ic,h,p]=TOUR[tI],last=tI===TOUR.length-1;
 function tEnd(){$('vTour').hidden=true;try{localStorage.setItem('bic-tour','1')}catch(e){}if(tFirst){$('vWelcome').hidden=false;setTimeout(()=>{try{$('w1').focus()}catch(e){}},60)}}
 $('tNext').onclick=()=>{if(tI<TOUR.length-1){tI++;tPaint()}else tEnd()};
 $('tBack').onclick=()=>{if(tI>0){tI--;tPaint()}};
-$('tSkip').onclick=()=>{tI=TOUR.length-1;tPaint()};   // skipping still shows the recovery key screen
+$('tSkip').onclick=()=>{tI=TOUR.length-1;tPaint()};   // skipping still shows the spare key screen
 {let x0=null;$('tBox').addEventListener('pointerdown',e=>{x0=e.clientX});$('tBox').addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)<60)return;if(dx<0&&tI<TOUR.length-1){tI++;tPaint()}else if(dx>0&&tI>0){tI--;tPaint()}})}
 
 /* ================= sub-categories and split receipts ================= */
@@ -1083,7 +1103,7 @@ function renderSub(){const v=$('cat').value,ok=inc||(v&&v!=='__new'&&cById(v)),s
   showSel($('subchips'))}
 const splitLive=()=>splitOn&&splitKey===curKey();
 function openSplit(){if(!(calc($('amt').value)>0)){$('hint').innerHTML='<span class="warn">Type the total amount first, then split it.</span>';$('amt').focus();return}
-  if(splitKey!==curKey())splitVals={};splitKey=curKey();renderSplit(subsOf(curKey()));$('vSplit').hidden=false;setTimeout(()=>{const i=$('splitrows').querySelector('input');if(i)i.focus()},40)}
+  if(splitKey!==curKey())splitVals={};splitKey=curKey();renderSplit(subsOf(curKey()));$('vSplit').hidden=false;const i=$('splitrows').querySelector('input');if(i)i.focus()}
 $('splitDone').onclick=()=>{const pr=splitRead(Math.round(calc($('amt').value)*100)/100,subsOf(curKey()));if(!pr)return;splitOn=pr.length>1;if(!splitOn){curSub=Object.values(splitVals).some(x=>calc(x)>0)?pr[0].s:curSub;splitVals={}}else curSub=null;$('vSplit').hidden=true;renderSub()};
 $('splitOff').onclick=()=>{splitOn=false;splitVals={};$('vSplit').hidden=true;renderSub()};
 function renderSplit(sb){const last=sb[sb.length-1];
@@ -1122,8 +1142,14 @@ function renderSubStats(rows){const out={};
     else{const k=e.sub&&sb.some(z=>z.id===e.sub)?e.sub:'_';o[k]=(o[k]||0)+(+e.amount)}}
   const blocks=Object.entries(out).filter(([c,o])=>Object.keys(o).some(k=>k!=='_')).map(([c,o])=>{const cc=cById(c),tt=Object.values(o).reduce((a,b)=>a+b,0),ent=Object.entries(o).sort((a,b)=>a[0]==='_'?1:b[0]==='_'?-1:b[1]-a[1]),mx=Math.max(...ent.map(x=>x[1])),col=gById(cc.group).color;
     return'<div class="subc"><h3><span>'+esc(catIcon(cc))+' '+esc(cc.name)+'</span><span>'+esc(money(tt,0))+'</span></h3>'+ent.map(([k,v])=>'<div class="t3"><span>'+esc(k==='_'?'Not sorted':subName(c,k))+'</span><div class="b"><i style="width:'+Math.max(3,v/mx*100).toFixed(1)+'%;background:'+(k==='_'?'var(--line)':col)+'"></i></div><b>'+esc(money(v,0))+'</b></div>').join('')+'</div>'});
-  $('subStats').innerHTML=blocks.length?'<h2 class="sh" style="margin-top:28px">Inside your categories</h2>'+blocks.join(''):''}
+  $('subStats').innerHTML=blocks.length?blocks.join(''):'<div class="empty">Nothing here for this month yet. When you add an expense, pick a sub-category such as Meat and fish, and the totals show here.</div>'}
 
+/* ================= Stats: the icon buttons ================= */
+function renderStiles(rows,tot,gs){const tin=sum(N.filter(e=>pOf(e.date)===view)),kept=tin-tot,lim=Object.entries(S.limits||{}).filter(([id,l])=>l>0&&cats().some(c=>c.id===id)),bc={};for(const e of rows)bc[e.cat]=(bc[e.cat]||0)+(+e.amount);
+  const over=lim.filter(([id,l])=>(bc[id]||0)>l).length,past=Array.from({length:12},(_,i)=>sum(monthRows(addM(view,i-11)))).filter(v=>v>0),av=past.length?past.reduce((a,b)=>a+b,0)/past.length:0,ns=rows.filter(e=>e.sub||e.parts).length;
+  const T=[['where','🛒','Where it went',gs[0]?money(tot,0)+' spent, most on '+gs[0].name:'Nothing spent yet'],['inside','🔎','Inside categories',ns?ns+' sorted':'Meat, cleaning…'],['io','💶','Money in and spent',tin>0?(kept<0?money(-kept,0)+' over':'Kept '+money(kept,0)):'Month by month'],
+    ['trend','📈','Last 12 months',av?'Average '+money(av,0):'Your months'],['year','⚖️','Year against year','This year and last'],['cal','📅','Day by day','Tap a day to see it'],['limits','🚦','Monthly limits',lim.length?(over?over+' over the limit':lim.length+' set, all fine'):'None set yet']];
+  $('stiles').innerHTML=T.map(([id,ic,t,d],i)=>'<button type="button" class="stile'+(i?'':' wide')+'" data-tab="stats" data-sub="'+id+'"><span class="ic" aria-hidden="true">'+ic+'</span><span><b>'+esc(t)+'</b><small'+((id==='limits'&&over)||(id==='io'&&tin>0&&kept<0)?' class="warn"':'')+'>'+esc(d)+'</small></span></button>').join('')}
 /* ================= Stats: money in and spent, month by month ================= */
 let ioEnd=null;
 function renderIO(){const n=narrow()?6:12,cur=pOf(today());let end=ioEnd||view;if(end>cur)end=cur;
@@ -1161,25 +1187,92 @@ $('planRows').addEventListener('change',ev=>{const i=ev.target.closest('[data-pg
   if(sl){const i2=$('planRows').querySelector('[data-pg="'+sl.dataset.pt+'"]');const p={...(S.plan||{})};if(p[sl.dataset.pt]){p[sl.dataset.pt]={...p[sl.dataset.pt],t:sl.value};S.plan=p;S.su=Date.now();changed();renderPlan()}else if(i2&&i2.value.trim())planSet(sl.dataset.pt,i2.value,sl.value)}});
 $('planRows').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches('[data-pg]')){ev.preventDefault();ev.target.blur()}});
 
+/* ================= first setup: one small thing per screen, each with its reason ================= */
+const SUP={on:false,at:'',steps:[]};
+const why=t=>'<p class="why"><b>Why?</b> '+esc(t)+'</p>';
+function suBar(){const n=SUP.steps.length,i=SUP.steps.indexOf(SUP.at)+1;document.querySelectorAll('.sulab').forEach(x=>{x.hidden=!SUP.on;x.innerHTML='<span>Step '+i+' of '+n+'</span><div class="subar"><i style="width:'+Math.round(i/n*100)+'%"></i></div>'})}
+function setupStart(){SUP.on=true;SUP.steps=['welcome','pw',...(bioAvail?['bio']:[]),'key','income','first'];suGo('welcome')}
+function suOff(){SUP.on=false;coachOn=false;$('coach').hidden=true;document.body.classList.remove('coaching');$('vSet').hidden=true;suBar()}
+function suEnd(){suOff();try{localStorage.setItem('bic-tour','1')}catch(e){}}
+function suNext(){const s=SUP.steps[SUP.steps.indexOf(SUP.at)+1];if(s)suGo(s);else suEnd()}
+function suGo(st){SUP.at=st;suBar();$('vSet').hidden=true;$('vWelcome').hidden=true;$('wRestoreP').hidden=true;const B=$('suBody'),open=h=>{B.innerHTML=h;$('vSet').hidden=false;$('vSet').scrollTop=0;replay(B,'fade')};
+  if(st==='welcome'){open('<div class="tic"><span class="logo">'+LOGO+'</span></div><h2>See where your money goes</h2><p>Setting up takes about a minute. Everything stays on this device: no account and no ads.</p><button type="button" class="go wide" id="suA">Start</button><p style="margin:16px 0 0;font-size:14px">Already use this on another device? <button type="button" class="link" id="suB" style="padding:0">Open a backup file</button></p>');
+    $('suA').onclick=suNext;$('suB').onclick=()=>{$('vSet').hidden=true;openRestore(true)}}
+  else if(st==='pw'){$('vWelcome').hidden=false;setTimeout(()=>{try{$('w1').focus()}catch(e){}},60)}
+  else if(st==='bio'){open('<div class="tic sm">👆</div><h2>Open it with your fingerprint</h2>'+why('So you don\'t have to type your password every time.')+'<p class="err" id="suE" role="status"></p><button type="button" class="go wide" id="suA">Turn on fingerprint</button><button type="button" class="wide" id="suB">Not now</button>');
+    $('suB').onclick=suNext;$('suA').onclick=async()=>{$('suA').disabled=true;$('suE').textContent='';try{await bioEnable();changed();suNext()}catch(e){$('suA').disabled=false;$('suE').textContent=e&&e.code==='noprf'?'This phone can\'t do it for this app. Tap Not now to carry on with your password.':'That didn\'t work. Try again, or tap Not now. You can turn it on later in More.'}}}
+  else if(st==='key')ensureRec();
+  else if(st==='income'){open('<div class="tic sm">💶</div><h2>How much did you get paid this month?</h2>'+why('So the app can show how much you have left.')+'<div class="amtbox"><span aria-hidden="true">'+esc(cSym())+'</span><input id="suAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Money in this month"></div><p class="err" id="suE" role="status"></p><button type="button" class="go wide" id="suA">Next</button><button type="button" class="wide" id="suB">Skip for now</button>');
+    $('suB').onclick=suNext;$('suA').onclick=()=>{const v=Math.round(calc($('suAmt').value)*100)/100;if(!(v>0)||v>1e9){$('suE').textContent='Type an amount, or tap Skip for now.';return}
+      N=N.concat({id:newId(),amount:v,date:today(),cat:'sal',note:'Salary',u:Date.now()});view=pOf(today());changed();suNext()};
+    $('suAmt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('suA').click()}})}
+  else if(st==='first'){resetForm();coachOn=true;document.body.classList.add('coaching');show('add');$('coach').hidden=false;coachPaint()}}
+/* the last step: point at each box in turn on the real Add screen */
+let coachOn=false,coachT=0;
+function coachPaint(){if(!coachOn)return;const a=calc($('amt').value)>0,n=!!$('note').value.trim(),k=!a?0:!n?1:2;
+  const t=['How much did you spend? Type the amount.','Where was it? Type the shop, for example Tesco.','The category is picked for you. Now tap Add expense.'][k];if($('coachT').textContent!==t){$('coachT').textContent=t;replay($('coachT'),'fade')}
+  [document.querySelector('#form .amtbox'),$('note'),$('save')].forEach((x,i)=>x.classList.toggle('cring',i===k))}
+function coachEnd(){coachOn=false;document.querySelectorAll('.cring').forEach(x=>x.classList.remove('cring'));suEnd()}
+for(const id of['amt','note'])$(id).addEventListener('input',()=>{if(coachOn){clearTimeout(coachT);coachT=setTimeout(coachPaint,700)}});
+$('coachX').onclick=()=>{coachEnd();show('home')};
+
+/* ================= what's new: one small card after an update ================= */
+const NEWS={v:'10',items:['<b>History</b> shows money in and money out together. Tap any line to change it.','Tap <b>Spent</b> or <b>Left</b> on Home to see what is behind the number.','<b>Stats</b> opens as simple buttons, so there is less to scroll.','<b>Help</b> has short moving guides. Find it in More.']};
+function newsSeen(){try{localStorage.setItem('bic-news',NEWS.v)}catch(e){}}
+function newsOpen(){$('newsList').innerHTML=NEWS.items.map(x=>'<li>'+x+'</li>').join('');$('vNews').hidden=false}
+function newsCheck(){let v='';try{v=localStorage.getItem('bic-news')||''}catch(e){return}if(v===NEWS.v||SUP.on||!dek||!$('vRec').hidden||!$('vPw').hidden)return;newsOpen()}
+$('newsOk').onclick=()=>{newsSeen();$('vNews').hidden=true};$('newsShow').onclick=newsOpen;
+
+/* ================= help: short answers, five with a small moving guide ================= */
+const dB=(t,f,c)=>'<span class="db '+(c||'')+'"'+(f?' data-f="1"':'')+'>'+t+'</span>',dR=(...x)=>'<div class="dr">'+x.join('')+'</div>',dDone=t=>'<div class="dok">✓</div><div class="dcap">'+t+'</div>';
+const dTabs=k=>'<div class="dr dtabs">'+['🏠','🧾','📋','📊','☰'].map((x,i)=>dB(x,i===k,'tb'+(i===k?' on':''))).join('')+'</div>';
+const DEMO={
+ add:[[dTabs(1),'Tap 🧾 Add'],[dR(dB('€ 42.30',1,'amt1')),'Type the amount'],[dR(dB('€ 42.30',0,'amt1'))+dR(dB('Dunnes',1,'w'))+dR(dB('🛒 Groceries',0,'on'),dB('🍽️ Eating out')),'Type the shop. The category is picked for you'],[dR(dB('€ 42.30',0,'amt1'))+dR(dB('Dunnes',0,'w'))+dR(dB('Add expense',1,'gob w')),'Tap Add expense'],[dDone('Saved'),'Done']],
+ split:[[dR(dB('€ 80.00',0,'amt1'))+dR(dB('Dunnes',0,'w'))+dR(dB('✂️ Split',1),dB('Meat'),dB('Fruit')),'Type the total and the shop, then tap ✂️ Split'],[dR('<i>Meat and fish</i>',dB('30',1))+dR('<i>Fruit and veg</i>',dB('20'))+dR('<i>Other groceries</i>','<b>€30</b>'),'Type how much each part was. The rest goes to the last one'],[dR('<i>Meat and fish</i>',dB('30'))+dR('<i>Fruit and veg</i>',dB('20'))+dR(dB('Done',1,'gob w')),'Tap Done'],[dR(dB('€ 80.00',0,'amt1'))+dR(dB('✂️ Split ✓',0,'on'))+dR(dB('Add expense',1,'gob w')),'Tap Add expense'],[dDone('One receipt, three parts'),'Stats shows each part on its own']],
+ key:[[dTabs(4),'Tap ☰ More'],[dR(dB('🔒 Backup and security',1,'w')),'Open Backup and security'],[dR('<b>🔑 Spare key</b>')+dR(dB('Show my spare key',1,'w')),'Tap Show my spare key, then type your password'],[dR(dB('AB2C-9XKD-…',0,'key w'))+dR(dB('🖼️ Save as picture',1,'gob w'))+dR(dB('📋 Copy',0,'w')),'Save it as a picture, or copy it'],[dDone('Keep it somewhere other than this phone'),'Done']],
+ forgot:[[dR(dB('Password',0,'w'))+dR(dB('Unlock',0,'gob w'))+dR(dB('Forgot your password?',1,'ln')),'Tap Forgot your password?'],[dR(dB('AB2C-9XKD-…',1,'key w')),'Type or paste your spare key'],[dR(dB('AB2C-9XKD-…',0,'key w'))+dR(dB('Unlock with spare key',1,'gob w')),'Tap Unlock with spare key'],[dR(dB('••••••••',1,'w'))+dR(dB('••••••••',0,'w')),'Choose a new password'],[dDone('You\'re back in'),'Nothing was lost']],
+ move:[[dR('<b>Old phone</b>')+dR(dB('Save a backup file',1,'gob w')),'On the old phone, save a backup file'],[dR('<span class="dph">📱</span>','<span class="dfile">📄</span>','<span class="dph">📱</span>'),'Send the file to the new phone, for example by email'],[dR('<b>New phone</b>')+dR(dB('Start',0,'gob w'))+dR(dB('Open a backup file',1,'ln')),'Install the app there and tap Open a backup file'],[dR(dB('📄 spending-backup',0,'w'))+dR(dB('Password ••••••',1,'w')),'Choose the file and type the password you used before'],[dDone('Everything is on the new phone'),'Done']]};
+const HELP=[
+ ['How do I add an expense?',['Tap 🧾 Add at the bottom.','Type the amount and the shop. The category is picked for you.','Tap Add expense.'],'add',['Add one now','data-tab="add"']],
+ ['How do I add my salary?',['Tap 🧾 Add, then + Money in at the top.','Type the amount and tap Add income.','If it is the same every month, tap Repeat first.'],'',['Add money in','data-mode="in" data-go="1"']],
+ ['How do I change or delete something?',['Tap 📋 History.','Tap the line you want.','Change it and tap Save changes, or tap Delete.'],'',['Open History','data-tab="list"']],
+ ['How do I split a receipt?',['Type the total and the shop, then tap ✂️ Split.','Type how much each part was. What is left goes to the last one.','Tap Done, then Add expense.'],'split',['Try it','data-tab="add"']],
+ ['What is the spare key for?',['It gets you back in if you forget your password. Nobody else can do that for you.','To see it again: More, Backup and security, Show my spare key.','Save it as a picture or copy it, and keep it somewhere other than this phone.'],'key',['Open Backup and security','data-tab="more" data-sub="data"']],
+ ['I forgot my password. What now?',['On the lock screen, tap Forgot your password?','Use your fingerprint if it is turned on, or type your spare key.','Choose a new password. Your data stays as it is.'],'forgot',null],
+ ['How do I save a backup?',['Open More, then Backup and security.','Tap Save a backup file.','Keep it somewhere other than this phone, for example in your email.'],'',['Open Backup and security','data-tab="more" data-sub="data"']],
+ ['How do I move to a new phone?',['On the old phone, save a backup file and send it to yourself.','On the new phone, install the app and tap Open a backup file.','Choose the file and type the password you used before.'],'move',['Open Backup and security','data-tab="more" data-sub="data"']],
+ ['Who can see my data?',['Only you. It stays on this device, locked with your password.','There is no account, no ads and no tracking.'],'',['Read the privacy policy','data-tab="more" data-sub="privacy"']]];
+let dTimer=0,dTap=0;
+function demoStop(){clearTimeout(dTimer);clearTimeout(dTap)}
+function renderHelp(){demoStop();$('helpList').innerHTML=HELP.map(([q,a,d,g],i)=>'<details class="hq" data-hq="'+i+'"><summary>'+esc(q)+'</summary><div>'+(d?'<div class="demo" aria-hidden="true"><div class="dst"></div><div class="dcp"></div><div class="dfg">👆</div></div><button type="button" class="link dag" hidden>↻ Play again</button>':'')+'<ol>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'+(g?'<button type="button" class="go" '+g[1]+'>'+esc(g[0])+'</button>':'')+'</div></details>').join('');
+  $('helpList').querySelectorAll('details').forEach(el=>{el.addEventListener('toggle',()=>{if(!el.open){if(!$('helpList').querySelector('details[open]'))demoStop();return}
+    $('helpList').querySelectorAll('details[open]').forEach(o=>{if(o!==el)o.open=false});demoStop();const d=HELP[+el.dataset.hq][2];if(d)demoPlay(el,DEMO[d]);try{el.scrollIntoView({block:'nearest'})}catch(e){}});
+    const ag=el.querySelector('.dag');if(ag)ag.onclick=()=>demoPlay(el,DEMO[HELP[+el.dataset.hq][2]])})}
+function demoPlay(el,F){demoStop();const st=el.querySelector('.dst'),cp=el.querySelector('.dcp'),fg=el.querySelector('.dfg'),ag=el.querySelector('.dag'),box=el.querySelector('.demo');ag.hidden=true;let i=0;
+  if(RM()){box.hidden=true;return}
+  const step=()=>{const[h,c]=F[i];st.innerHTML=h;cp.textContent=c;replay(st,'fade');const t=st.querySelector('[data-f]');fg.style.opacity=t?1:0;
+    if(t){const a=t.getBoundingClientRect(),b=box.getBoundingClientRect();fg.style.left=(a.left-b.left+Math.min(a.width*.6,a.width-14))+'px';fg.style.top=(a.top-b.top+a.height*.55)+'px';dTap=setTimeout(()=>{replay(fg,'tap');t.classList.add('hit')},750)}
+    i++;if(i<F.length)dTimer=setTimeout(step,1900);else dTimer=setTimeout(()=>{ag.hidden=false},700)};step()}
+
 /* ================= screens and the bottom bar ================= */
 let tab='home',sub='',editFrom=null;
-function show(t,s2,noHist){tab=t;sub=s2||'';document.body.dataset.tab=t;closeSheets();
-  document.querySelectorAll('[data-scr]').forEach(el=>{el.hidden=el.dataset.scr!==t||(t==='more'&&(el.dataset.sub||'')!==sub)});
+function show(t,s2,noHist){tab=t;sub=s2||'';if(sub&&!document.querySelector('[data-scr="'+t+'"][data-sub="'+CSS.escape(sub)+'"]'))sub='';document.body.dataset.tab=t;closeSheets();
+  document.querySelectorAll('[data-scr]').forEach(el=>{el.hidden=el.dataset.scr!==t||('sub' in el.dataset&&el.dataset.sub!==sub)});
   document.querySelectorAll('#tabbar button').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  $('monnav').hidden=t==='add'||t==='more';
+  $('monnav').hidden=t==='add'||t==='more';fitMonth();
   if(!noHist){const h='#'+t+(sub?'-'+sub:'');if(location.hash!==h){try{history.pushState(null,'',h)}catch(e){try{location.hash=h}catch(x){}}}}
   try{window.scrollTo(0,0)}catch(e){}
   document.querySelectorAll('[data-scr]').forEach(el=>{if(!el.hidden){replay(el,'fade');if(t==='stats'||t==='home')replay(el,'grow')}});
   if(t==='home'){heroPaint(true);requestAnimationFrame(fitHome);if(jigPending){jigPending=false;setTimeout(jiggle,280)}}
   if(t==='add'){renderQuick();showSel($('tiles'));showSel($('subchips'))}
-  if(t==='more')renderMore();if(t==='more'&&sub==='plan')renderPlan();if(t==='more'&&sub==='data')storeInfo();
+  if(t==='more')renderMore();if(t==='more'&&sub==='plan')renderPlan();if(t==='more'&&sub==='data')storeInfo();if(t==='more'&&sub==='help')renderHelp();else demoStop();if(coachOn&&t!=='add')coachEnd();
   if(t==='add'&&!editing)setTimeout(()=>{try{$('amt').focus({preventScroll:true})}catch(e){}},60)}
-function fromHash(){const m=(location.hash||'').slice(1).split('-'),t=['home','add','list','stats','more'].includes(m[0])?m[0]:'home';if(editing&&t!=='add'){editFrom=null;resetForm()}show(t,t==='more'?m[1]||'':'',true)}
+function fromHash(){const m=(location.hash||'').slice(1).split('-'),t=['home','add','list','stats','more'].includes(m[0])?m[0]:'home';if(editing&&t!=='add'){editFrom=null;resetForm()}show(t,t==='more'||t==='stats'?m[1]||'':'',true)}
 addEventListener('popstate',fromHash);addEventListener('hashchange',fromHash);
 function renderMore(){const g=(S.goals||[]).length,r=(S.rules||[]).filter(x=>!x.stopped&&!ruleDone(x)).length,c=(S.custom||[]).length,lb=S.lastBackup;
   const items=[['goals','🎯','Savings goals',g?g+' goal'+(g===1?'':'s'):'Save up for a holiday, a car…'],['plan','📊','Budget plan',planCount()?planCount()+' group'+(planCount()===1?'':'s')+' planned':'Share your income between groups'],['rules','🔁','Regular payments',r?r+' active':'Rent, salary, subscriptions'],['groups','🗂️','Groups and categories',c?c+' categor'+(c===1?'y':'ies')+' of your own':'Icons, groups and your own categories'],
-    ['prefs','🏦','Import and preferences','Bank statements, payday, how you pay'],['help','❓','Help','See the welcome tour again'],['data','🔒','Backup and security',dek&&S.rk&&!S.rkOk?'⚠️ Save your recovery key':lb?'Last backup '+new Date(lb).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'⚠️ No backup yet']];
-  $('mtiles').innerHTML=items.map(([id,ic,t,d])=>'<button type="button" class="mtile" '+(id==='help'?'data-tour="1"':'data-tab="more" data-sub="'+id+'"')+'><span class="ic">'+ic+'</span><span><b>'+esc(t)+'</b><small>'+esc(d)+'</small></span><span aria-hidden="true">›</span></button>').join('')}
+    ['prefs','🏦','Import and preferences','Bank statements, payday, how you pay'],['help','❓','Help','How to do things, privacy, what\'s new'],['data','🔒','Backup and security',dek&&S.rk&&!S.rkOk?'⚠️ Save your spare key':lb?'Last backup '+new Date(lb).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'⚠️ No backup yet']];
+  $('mtiles').innerHTML=items.map(([id,ic,t,d])=>'<button type="button" class="mtile" data-tab="more" data-sub="'+id+'"><span class="ic">'+ic+'</span><span><b>'+esc(t)+'</b><small>'+esc(d)+'</small></span><span aria-hidden="true">›</span></button>').join('')}
 
 /* ================= start ================= */
 async function boot(){
@@ -1195,7 +1288,7 @@ async function boot(){
   if(!raw){let old=null;try{old=JSON.parse(localStorage.getItem('my-spending-v1')||'null')}catch(e){}
     if(old&&old.app==='my-spending'){if(old.enc){legacy=old;$('app').hidden=true;showLock(false);$('lErr').textContent='New version: enter your password once to move your data to the safer format.';return}legacyData=old.data}
     let toured=false;try{toured=!!localStorage.getItem('bic-tour')}catch(e){}
-    if(legacyData||toured)$('vWelcome').hidden=false;else openTour(true);return}
+    if(legacyData||toured)$('vWelcome').hidden=false;else setupStart();return}
   $('app').hidden=true;showLock(true);
 }
 boot();

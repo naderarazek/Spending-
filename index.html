@@ -471,6 +471,63 @@ body[data-tab=add] .toast{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px
 /* keyboard open on a phone: give the room to the form */
 @media(max-width:600px) and (min-height:700px){#tiles .tile{min-height:76px}.catl{margin-top:14px}.quick{margin-top:16px}.addbar{margin-top:6px}}
 @media(max-width:600px) and (max-height:500px){.tabbar{display:none}.addbar{bottom:0}}
+
+/* History, tappable numbers, Stats buttons */
+.hbig[type=button]{display:block;width:auto;border:0;background:none;padding:0;min-height:0;color:inherit;text-align:left}.hbig[hidden]{display:none!important}
+.hd{display:block;border:0;background:none;padding:0;min-height:0;text-align:left;border-radius:0;color:inherit;font-weight:400}.hd:hover,.hbig:hover{background:none}
+.hd .hl,.hd .hnum{display:block}.hd .hl{padding:0}.hd .hl span{display:inline}.hd i{font-style:normal;font-weight:700;opacity:.6}
+.hbtns{display:flex}.hbtns .hbtn{flex:1}.hbtn[hidden]{display:none}
+.mi{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;width:100%;text-align:left;font-weight:400;margin:6px 0;min-height:46px;padding:6px 12px}
+#vMoney .money{border:0;padding:0}
+.calm{text-align:center;margin-top:22px}.calm .go{width:100%;min-height:58px;font-size:18px}
+.seg.s3{grid-template-columns:1fr 1fr 1fr;margin-bottom:10px}.seg.s3 button{min-height:42px;padding:4px}
+td.n.down{color:var(--green)}
+.stiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;text-align:left;min-height:112px;padding:12px 14px;border:1px solid var(--line);border-radius:18px;background:var(--panel);font-weight:400}
+.stile.wide{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;min-height:84px;background:var(--mint);color:var(--mintink)}
+.stile .ic{font-size:28px;line-height:1.1}.stile b{display:block;font-size:16px;line-height:1.2}.stile small{display:block;font-size:13px;color:var(--mute);margin-top:2px}.stile.wide small{color:inherit}
+@media(min-width:900px){.stiles{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.band[data-scr=stats],.band[data-scr=list]{padding-top:12px}.band[data-scr=stats] h2,.band[data-scr=list] h2{font-size:20px;margin-bottom:8px}.back{margin-bottom:0;min-height:34px}
+ [data-sub=where] .big{margin:0 0 8px}[data-sub=where] .figs{grid-template-columns:1fr 1fr;gap:8px;padding-top:8px;margin-bottom:8px}[data-sub=where] .homeg{gap:8px}[data-sub=where] .donut{max-width:150px}[data-sub=where] .row{padding:6px 0}}
+@media(max-width:600px) and (max-height:680px){.stile{min-height:92px;padding:8px 12px}.stile .ic{font-size:23px}}
+
+/* guided setup, spare key, coach, help */
+.wide{display:block;width:100%;min-height:52px;font-size:17px;margin:0 0 10px}
+.stile.wide{display:flex;margin:0;font-size:inherit}
+.sulab{font-size:14px;color:var(--mute);font-weight:600;margin:0 0 16px;text-align:left}.subar{height:6px;border-radius:3px;background:var(--soft);margin-top:6px;overflow:hidden}.subar i{display:block;height:100%;border-radius:3px;background:var(--acc2);transition:width .3s}
+.tic.sm{font-size:42px}
+.why{background:var(--mint);color:var(--mintink);border-radius:14px;padding:10px 14px;font-size:15px;text-align:left}
+#vRec #rkErr{min-height:1.4em;margin:0 0 8px;color:var(--green)}#rkGo:not(:disabled){background:var(--accbg);border-color:var(--accbg);color:#fff}#rkGo:disabled{opacity:.45}
+#vRec.saved #rkPic{background:var(--field);color:var(--ink);border-color:var(--line)}
+#suBody .amtbox{margin:0 0 6px}
+.coach{background:var(--mint);color:var(--mintink);border-radius:16px;padding:12px 14px;margin-bottom:12px;position:relative}.coach .sulab{margin:0 60px 8px 0;color:inherit}.coach p{margin:0;font-size:17px;font-weight:600}.coach .link{position:absolute;right:10px;top:4px;color:inherit;font-size:14px}
+.coaching #mode,.coaching #quick,.coaching #subF,.coaching #subAdd{display:none}
+@keyframes ring{0%,100%{box-shadow:0 0 0 3px var(--acc2)}50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--acc2) 45%,transparent)}}
+.cring{border-radius:14px;box-shadow:0 0 0 3px var(--acc2);animation:ring 1.4s ease-in-out infinite}
+.news{padding-left:20px;margin:0 0 16px}.news li{margin:0 0 10px}
+.hq{border:1px solid var(--line);border-radius:16px;margin-bottom:8px;background:var(--field)}
+.hq summary{cursor:pointer;list-style:none;padding:12px 16px;min-height:52px;font-weight:600;display:flex;align-items:center;gap:10px}.hq summary::-webkit-details-marker{display:none}.hq summary::after{content:'›';margin-left:auto;font-size:22px;color:var(--mute);transition:transform .2s}.hq[open] summary::after{transform:rotate(90deg)}
+.hq>div{padding:0 16px 16px}.hq ol{margin:10px 0 14px;padding-left:22px}.hq li{margin-bottom:6px}
+.demo{position:relative;height:236px;border-radius:18px;background:var(--mint);overflow:hidden;color:var(--ink)}.demo[hidden]{display:none}
+.dst{height:176px;display:flex;flex-direction:column;justify-content:center;gap:9px;padding:14px max(14px,calc(50% - 140px))}
+.dcp{height:60px;padding:0 14px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;font-weight:600;line-height:1.3;background:var(--field);border-top:1px solid var(--line)}
+.dr{display:flex;gap:7px;align-items:center;justify-content:center;font-size:14px;white-space:nowrap}.dr i{font-style:normal;flex:1}.dr>b{min-width:62px;text-align:center}
+.db{background:var(--field);border:1.5px solid var(--line);border-radius:11px;padding:7px 11px;font-size:13px;font-weight:600;text-align:center;transition:transform .15s}.db.w{flex:1}.db.amt1{flex:1;font-size:22px;font-weight:800}.db.on{border-color:var(--acc2);background:color-mix(in srgb,var(--acc2) 20%,var(--field))}.db.gob{background:var(--accbg);border-color:var(--accbg);color:#fff}.db.ln{background:none;border:0;text-decoration:underline}.db.key{font-family:ui-monospace,Menlo,Consolas,monospace;border-style:dashed}.db.tb{font-size:21px;padding:6px 9px}.db.hit{transform:scale(.94)}
+.dok{width:66px;height:66px;border-radius:50%;background:var(--acc2);color:#fff;font-size:36px;display:flex;align-items:center;justify-content:center;margin:0 auto}.dcap{text-align:center;font-weight:700;font-size:15px}
+.dph{font-size:44px}@keyframes fly{from{transform:translateX(-26px)}to{transform:translateX(26px)}}.dfile{font-size:26px;margin:0 30px;animation:fly 1.3s ease-in-out both}
+.dfg{position:absolute;font-size:30px;line-height:1;transition:left .55s ease,top .55s ease,opacity .2s;pointer-events:none;left:50%;top:60%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+@keyframes tapf{0%,100%{transform:scale(1)}45%{transform:scale(.8)}}.dfg.tap{animation:tapf .35s ease-out}
+[data-sub=privacy] h3{margin:16px 0 4px;font-size:17px}[data-sub=privacy] p{margin:0 0 8px;font-size:15px}
+
+.cen{text-align:center}.cen .fld,.cen .err{text-align:left}
+.coach .sulab{margin-right:0}.toast{width:max-content}
+.hbtns .hbtn{flex:1 1 auto;white-space:nowrap;padding:6px 8px}
+.lc{display:none;color:var(--mute);font-size:13px;margin-top:2px}
+@media(max-width:600px){#list .tc,th.tc{display:none}.lc{display:block}#list td{vertical-align:middle;font-size:15px}#list td.d{font-size:13px;color:var(--mute);white-space:nowrap}#list td.n{white-space:nowrap}
+ [data-sub=where] .homeg{grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:6px 12px}[data-sub=where] .homeg .pie{display:contents}[data-sub=where] #rows{grid-column:1/-1}[data-sub=where] .donut{margin:0}[data-sub=where] .total{font-size:32px}[data-sub=where] .figs{grid-template-columns:1fr;gap:4px;margin:0}[data-sub=where] .fig:nth-child(n+3){display:none}[data-sub=where] .donut .c b{font-size:19px}[data-sub=where] .donut .c span{font-size:11px;max-width:7em}}
+
+@media(max-height:680px){#vRec .tic,#vSet .tic.sm,#vWelcome .tic{display:none}.sulab{margin-bottom:10px}}
+@media(max-width:600px) and (max-height:680px){.hero{padding:10px 16px}.hbar{margin:6px 0 4px}.sh{margin:9px 0 0}.homev .rc{padding:4px 2px}.hbtns{margin-top:6px}.hbtn{min-height:42px}}
 @media print{.panel form,#form,button{display:none}}
 </style>
 </head>
@@ -489,24 +546,27 @@ body[data-tab=add] .toast{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px
   <div class="hero" id="hero">
     <span class="logo hlogo" id="heroLogo" aria-hidden="true"></span><span class="hcoin" id="heroCoin" aria-hidden="true">🪙</span>
     <div class="hl" id="heroL">Spent this month</div>
-    <div class="hbig" id="heroBig">0</div>
-    <div class="hduo" id="heroDuo" hidden><div><div class="hl">Spent</div><div class="hnum" id="heroSpent">0</div></div><div class="hsep"><div class="hl" id="heroL2">Left</div><div class="hnum hleft" id="heroLeft">0</div></div></div>
+    <button type="button" class="hbig" id="heroBig" data-hist="out" title="See what you spent">0</button>
+    <div class="hduo" id="heroDuo" hidden><button type="button" class="hd" data-hist="out"><span class="hl">Spent <i aria-hidden="true">›</i></span><span class="hnum" id="heroSpent">0</span></button><button type="button" class="hd hsep" id="heroLeftB"><span class="hl"><span id="heroL2">Left</span> <i aria-hidden="true">›</i></span><span class="hnum hleft" id="heroLeft">0</span></button></div>
     <div class="hs" id="heroS"></div>
     <div class="hbar" id="heroBarW" hidden><i id="heroBar"></i></div>
     <div class="hs2" id="heroS2"></div>
   </div>
   <div class="friend" id="friend" hidden></div>
-  <h2 class="sh">Top this month</h2>
+  <div class="calm" id="calm" hidden><button type="button" class="go" data-tab="add">🧾 Add your first expense</button><p class="note">It takes a few seconds. This page fills up as you go.</p></div>
+  <div id="homeMore">
+  <h2 class="sh" id="topH">Top this month</h2>
   <div id="top3"></div>
   <h2 class="sh">Recent <button type="button" class="link" data-tab="list">See all</button></h2>
   <div id="recent"></div>
-  <div class="hbtns"><button type="button" class="hbtn t1" id="hbTips" aria-expanded="false">💡 <span id="tipsSum">Tips</span></button><button type="button" class="hbtn" id="hbMoney" aria-expanded="false">💶 Money in and out</button></div>
+  <div class="hbtns"><button type="button" class="hbtn t1" id="hbTips" aria-expanded="false">💡 <span id="tipsSum">Tips</span></button><button type="button" class="hbtn" id="hbMoney">💶 Money in and out</button></div>
   <div class="hpanel" id="hpTips" hidden><div class="ins" id="ins"></div></div>
-  <div class="hpanel" id="hpMoney" hidden><div class="money" id="money"></div></div>
+  </div>
 </div></section>
 
 <section class="band" data-scr="add"><div class="wrap narrow">
   <form class="panel" id="form" autocomplete="off">
+    <div class="coach" id="coach" hidden><div class="sulab"></div><p id="coachT" role="status"></p><button type="button" class="link" id="coachX">Skip</button></div>
     <div class="seg" id="mode"><button type="button" data-mode="out" class="on">− Money out</button><button type="button" data-mode="in">+ Money in</button></div>
     <h2 id="ftitle" class="ft0">Add an expense</h2>
     <div class="amtbox"><span id="amtSym" aria-hidden="true">€</span><input id="amt" type="text" inputmode="decimal" autocomplete="off" required placeholder="0.00" aria-label="Amount"></div>
@@ -549,15 +609,22 @@ body[data-tab=add] .toast{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px
 </div></section>
 
 <section class="band" data-scr="list"><div class="wrap narrow">
-    <h2 id="listh">Expenses</h2>
-    <div class="srch"><input id="q" type="search" placeholder="Search: Tesco, car, cash…" autocomplete="off" aria-label="Search expenses"><select id="qr" aria-label="Search period"><option value="p">This month</option><option value="3">Last 3 months</option><option value="y">This year</option><option value="all">All time</option></select></div>
+    <h2 id="listh">History</h2>
+    <div class="seg s3" id="hf"><button type="button" data-hf="all" class="on">All</button><button type="button" data-hf="out">Spent</button><button type="button" data-hf="in">Money in</button></div>
+    <div class="srch"><input id="q" type="search" placeholder="Search: Tesco, car, cash…" autocomplete="off" aria-label="Search history"><select id="qr" aria-label="Search period"><option value="p">This month</option><option value="3">Last 3 months</option><option value="y">This year</option><option value="all">All time</option></select></div>
     <p class="note" id="qsum" hidden style="margin:0 0 8px;font-size:16px"></p>
-    <p class="note" style="margin:0 0 10px">Tap any expense to change or delete it.</p>
-    <div class="scroll"><table><thead><tr><th>Date</th><th>What</th><th>Category</th><th class="n">Amount</th><th class="act"></th></tr></thead><tbody id="list"></tbody></table></div>
+    <p class="note" style="margin:0 0 10px">Tap any line to change or delete it.</p>
+    <div class="scroll"><table><thead><tr><th>Date</th><th>What</th><th class="tc">Category</th><th class="n">Amount</th><th class="act"></th></tr></thead><tbody id="list"></tbody></table></div>
     <div id="empty"></div>
 </div></section>
 
-<section class="band" data-scr="stats"><div class="wrap">
+<section class="band" data-scr="stats" data-sub=""><div class="wrap narrow">
+  <h2>Stats</h2>
+  <div class="stiles" id="stiles"></div>
+</div></section>
+
+<section class="band" data-scr="stats" data-sub="where"><div class="wrap">
+  <button type="button" class="back" data-tab="stats">‹ Stats</button>
   <h2>Where it went</h2>
   <div class="homeg">
     <div>
@@ -569,10 +636,16 @@ body[data-tab=add] .toast{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px
       <div id="rows"></div>
     </div>
   </div>
+</div></section>
+
+<section class="band" data-scr="stats" data-sub="inside"><div class="wrap narrow">
+  <button type="button" class="back" data-tab="stats">‹ Stats</button>
+  <h2>Inside your categories</h2>
   <div id="subStats"></div>
 </div></section>
 
-<section class="band" data-scr="stats" style="padding-top:0"><div class="wrap">
+<section class="band" data-scr="stats" data-sub="io"><div class="wrap narrow">
+  <button type="button" class="back" data-tab="stats">‹ Stats</button>
   <h2>Money in and spent</h2>
   <div class="iokey"><span><i style="background:var(--acc2)"></i>Money in</span><span><i style="background:#f0997b"></i>Spent</span><span class="note" style="margin:0">Under each month: what you kept</span></div>
   <div class="ionav"><button type="button" id="ioPrev">‹ Earlier</button><button type="button" id="ioNext">Later ›</button></div>
@@ -580,19 +653,23 @@ body[data-tab=add] .toast{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px
   <div class="iosum" id="ioSum"></div>
 </div></section>
 
-<section class="band" data-scr="stats" style="padding-top:0"><div class="wrap">
+<section class="band" data-scr="stats" data-sub="trend"><div class="wrap narrow">
+  <button type="button" class="back" data-tab="stats">‹ Stats</button>
     <h2>Last 12 months</h2>
     <div class="trendbox"><div class="trend" id="trend"></div></div><div class="tlab" id="tlab"></div>
     <p class="note">Tap a bar to open that month. The dashed line is your average month.</p>
 </div></section>
 
-<section class="band" data-scr="stats" style="padding-top:0"><div class="wrap grid">
-  <div>
-    <h2 id="calh">Spending by day</h2>
-    <div class="cal" id="cal"></div>
-    <p class="note">Darker days cost more. Tap a day to list only its expenses.</p>
-  </div>
-  <div>
+<section class="band" data-scr="stats" data-sub="year"><div class="wrap narrow">
+  <button type="button" class="back" data-tab="stats">‹ Stats</button>
+  <h2 id="yrh">This year against last year</h2>
+  <p class="note" id="yrsum" style="margin:-4px 0 14px;font-size:16px"></p>
+  <div class="yrkey"><span><i style="background:var(--mute)"></i><b id="yk0"></b></span><span><i style="background:var(--acc2)"></i><b id="yk1"></b></span></div>
+  <div id="year"></div>
+</div></section>
+
+<section class="band" data-scr="stats" data-sub="limits"><div class="wrap narrow">
+  <button type="button" class="back" data-tab="stats">‹ Stats</button>
     <h2>Monthly limits</h2>
     <div id="limits"></div>
     <div class="limf">
@@ -601,14 +678,13 @@ body[data-tab=add] .toast{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px
       <button type="button" id="lset">Set</button>
     </div>
     <p class="note">Set a limit to 0 to remove it. You get a warning near and over each limit.</p>
-  </div>
 </div></section>
 
-<section class="band" data-scr="stats" style="padding-top:0"><div class="wrap">
-  <h2 id="yrh">This year against last year</h2>
-  <p class="note" id="yrsum" style="margin:-4px 0 14px;font-size:16px"></p>
-  <div class="yrkey"><span><i style="background:var(--mute)"></i><b id="yk0"></b></span><span><i style="background:var(--acc2)"></i><b id="yk1"></b></span></div>
-  <div id="year"></div>
+<section class="band" data-scr="stats" data-sub="cal"><div class="wrap narrow">
+  <button type="button" class="back" data-tab="stats">‹ Stats</button>
+    <h2 id="calh">Spending by day</h2>
+    <div class="cal" id="cal"></div>
+    <p class="note">Darker days cost more. Tap a day to list only its expenses.</p>
 </div></section>
 
 <section class="band" data-scr="more" data-sub=""><div class="wrap narrow">
@@ -665,6 +741,37 @@ body[data-tab=add] .toast{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px
   </div>
 </div></section>
 
+<section class="band" data-scr="more" data-sub="help"><div class="wrap narrow">
+  <button type="button" class="back" data-tab="more">‹ More</button>
+  <h2>❓ Help</h2>
+  <p class="note" style="margin:-4px 0 10px">Tap a question.</p>
+  <div id="helpList"></div>
+  <div class="ctl" style="margin-top:16px"><button type="button" id="newsShow">✨ What's new</button><button type="button" data-tour="1">Welcome tour</button><button type="button" data-tab="more" data-sub="privacy">🔒 Privacy</button></div>
+</div></section>
+
+<section class="band" data-scr="more" data-sub="privacy"><div class="wrap narrow">
+  <button type="button" class="back" data-tab="more" data-sub="help">‹ Help</button>
+<!--pv-->
+  <h2>Privacy policy</h2>
+  <p><b>In short:</b> what you type into Budget In Control stays on your device. We never see it.</p>
+  <h3>What the app keeps</h3>
+  <p>Your expenses, income, goals and settings are kept on your own device, locked with your password. There is no account, and we have no copy.</p>
+  <h3>What the app sends</h3>
+  <p>Nothing you type is sent anywhere. The app is built so that it cannot send your entries out. It has no ads and no tracking.</p>
+  <h3>When the internet is used</h3>
+  <p>Installing the app and checking for a new version use the internet. As with any website, the company that hosts the app can see that a device downloaded it, including its internet address. It cannot see your entries.</p>
+  <h3>Fingerprint</h3>
+  <p>If you turn on fingerprint unlock, your phone checks your fingerprint. The app never receives it.</p>
+  <h3>Files you save</h3>
+  <p>A backup is locked with your password and goes only where you choose to save it. A picture of your spare key, and a spreadsheet you export, are not locked, so keep them somewhere safe. If your phone copies photos to the cloud, that picture goes there too.</p>
+  <h3>Bank statements</h3>
+  <p>If you import a statement, it is read on your device and is not sent anywhere.</p>
+  <h3>Deleting your data</h3>
+  <p>In More, open Backup and security and tap Delete data. You can clear your records or erase everything. Removing the app can also delete its data, so save a backup first if you want to keep it.</p>
+  <p class="note">Last changed on 22 December 2026.</p>
+<!--/pv-->
+</div></section>
+
 <section class="band" data-scr="more" data-sub="data"><div class="wrap">
   <button type="button" class="back" data-tab="more">‹ More</button>
   <h2>Backup and security</h2>
@@ -673,7 +780,7 @@ body[data-tab=add] .toast{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px
     <div class="panel"><h3>Password</h3><p id="secstatus"></p><div class="ctl"><button id="pwBtn">Change password</button></div>
       <h3 style="margin-top:18px">Fingerprint or face unlock</h3><p id="biostatus"></p><div class="ctl"><button id="bioBtn" hidden>Turn on fingerprint unlock</button></div>
       <div class="fld" style="margin-top:12px"><label for="idle">Lock automatically after</label><select id="idle"><option value="5">5 minutes idle</option><option value="10">10 minutes idle</option><option value="30">30 minutes idle</option><option value="0">Never</option></select></div></div>
-    <div class="panel"><h3>🔑 Recovery key</h3><p id="rkstatus"></p><div class="ctl"><button type="button" id="rkShow">Show my recovery key</button><button type="button" class="link" id="rkNew">Make a new key</button></div></div>
+    <div class="panel"><h3>🔑 Spare key</h3><p id="rkstatus"></p><div class="ctl"><button type="button" id="rkShow">Show my spare key</button><button type="button" class="link" id="rkNew">Make a new key</button></div></div>
     <div class="panel"><h3>Storage on this device</h3><p id="storeInfo">Checking…</p></div>
     <div class="panel"><h3>Backup</h3><p id="bkstatus"></p><div class="ctl"><button class="go" id="backup">Save a backup file</button></div></div>
     <div class="panel"><h3>Restore or move devices</h3><p>Open a backup file from this or another device. You can merge it with what's here or replace everything.</p><div class="ctl"><button id="restore">Open a backup file</button></div></div>
@@ -683,12 +790,13 @@ body[data-tab=add] .toast{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px
   <div class="ctl" style="margin-top:16px"><button class="link" id="export">Export spreadsheet (CSV, not encrypted)</button><button class="link" id="clearsample" hidden>Remove example entries</button></div>
   <p class="note">Everything stays on this device. The app works with no internet, and it is blocked from sending your data anywhere.</p>
 </div></section>
+<div class="veil dim sheet" id="vMoney" hidden><div class="box"><h2>💶 Money in and out</h2><div class="money" id="money"></div><div class="ctl" style="margin-top:14px"><button type="button" class="go" id="moneyOk">Close</button><button type="button" data-mode="in" data-go="1">+ Add money in</button></div></div></div>
 </main>
 
 <nav class="tabbar" id="tabbar" aria-label="Screens">
   <button type="button" data-tab="home" class="on"><span aria-hidden="true">🏠</span>Home</button>
   <button type="button" data-tab="add"><span aria-hidden="true">🧾</span>Add</button>
-  <button type="button" data-tab="list"><span aria-hidden="true">📋</span>Expenses</button>
+  <button type="button" data-tab="list"><span aria-hidden="true">📋</span>History</button>
   <button type="button" data-tab="stats"><span aria-hidden="true">📊</span>Stats</button>
   <button type="button" data-tab="more"><span aria-hidden="true">☰</span>More</button>
 </nav>
@@ -697,16 +805,16 @@ body[data-tab=add] .toast{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px
 <div class="toast" id="toast" hidden><span id="tmsg"></span><button type="button" id="undo">Undo</button></div>
 
 <!-- full-screen dialogs -->
-<div class="veil" id="vWelcome" hidden><div class="box">
-  <div class="tic sm"><span class="logo"></span></div>
-  <h2>Choose your password</h2>
-  <p>Your spending is stored only on this device and locked with this password, so nobody else using the device can read it.</p>
-  <div class="fld"><label for="w1">Password</label><input id="w1" type="password" autocomplete="new-password"></div>
-  <div class="fld"><label for="w2">Repeat password</label><input id="w2" type="password" autocomplete="new-password"></div>
+<div class="veil" id="vWelcome" hidden><div class="box cen">
+  <div class="sulab" hidden></div>
+  <div class="tic sm">🔒</div>
+  <h2>Choose a password</h2>
+  <p class="why"><b>Why?</b> So nobody else who picks up your phone can see your spending.</p>
+  <div class="fld"><label for="w1">Password (at least 6 characters)</label><input id="w1" type="password" autocomplete="new-password"></div>
+  <div class="fld"><label for="w2">Type it again</label><input id="w2" type="password" autocomplete="new-password"></div>
   <p class="err" id="wErr"></p>
-  <p style="font-size:14px">Next you'll get a recovery key. It's your way back in if you ever forget the password.</p>
-  <div class="ctl"><button class="go" id="wSet">Set password and start</button></div>
-  <p style="margin:16px 0 0;font-size:14px">Already use this on another device, or the single-file version? <button class="link" id="wRestore" style="padding:0">Open a backup file</button></p>
+  <button class="go wide" id="wSet" type="button">Next</button>
+  <p id="wRestoreP" style="margin:16px 0 0;font-size:14px">Already use this on another device? <button class="link" id="wRestore" style="padding:0">Open a backup file</button></p>
 </div></div>
 
 <div class="veil" id="vLock" hidden><div class="box lockb">
@@ -744,38 +852,39 @@ body[data-tab=add] .toast{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px
 
 <div class="veil dim" id="vCat" hidden><div class="box"><h2>Add a category</h2><div class="fld"><label for="acName">Name</label><input id="acName" maxlength="40" placeholder="e.g. Car wash, Physio, School trips" autocomplete="off"></div><div class="fld"><label for="acGroup">Group</label><select id="acGroup"></select></div><div class="fld"><label for="acIcon">Icon</label><div class="ctl"><button type="button" id="acIcon" class="icb" style="font-size:30px;border-color:var(--mute);min-height:52px;padding:0 12px">📦</button><span class="note" style="margin:0">Tap to choose a different icon</span></div></div><p class="err" id="acErr"></p><div class="ctl"><button type="button" class="go" id="acSave">Add category</button><button type="button" id="acCancel">Cancel</button></div></div></div>
 
-<div class="veil" id="vRec" hidden><div class="box">
-  <h2>🔑 Your recovery key</h2>
-  <p class="rkwarn"><b>Very important:</b> this key is the only way to get your data back if you forget your password. Nobody else can recover it for you, not even the people who made this app.</p>
+<div class="veil" id="vRec" hidden><div class="box" style="text-align:center">
+  <div class="sulab" hidden></div>
+  <div class="tic sm">🔑</div>
+  <h2>Your spare key</h2>
+  <p>If you forget your password, this is the only way back in. Save it now.</p>
   <div class="rk" id="rkCode"></div>
-  <div class="ctl rkbtns"><button type="button" id="rkCopy">📋 Copy</button><button type="button" id="rkPic">🖼️ Save as picture</button></div>
-  <p class="note" style="text-align:center;margin:0 0 12px;font-size:13px">If your phone backs up photos to the cloud (for example Google Photos), a saved picture goes there too.</p>
-  <ul class="rktips"><li>Write it on paper or print it, and keep it somewhere safe at home.</li><li>Or keep a photo of it somewhere other than this phone.</li><li>Never share it: anyone with this key and your device can open your data.</li></ul>
-  <div id="rkConfirm">
-    <label class="rep"><input type="checkbox" id="rkOk"> I have saved my recovery key somewhere safe</label>
-    <div class="fld"><label for="rkLast">To check, type the last 4 characters of the key</label><input id="rkLast" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:8em;text-transform:uppercase;letter-spacing:.15em"></div>
-  </div>
-  <p class="err" id="rkErr"></p>
-  <div class="ctl"><button type="button" class="go" id="rkGo" disabled>Continue</button></div>
+  <button type="button" class="go wide" id="rkPic">🖼️ Save as picture</button>
+  <button type="button" class="wide" id="rkCopy">📋 Copy</button>
+  <p class="err ok" id="rkErr" role="status"></p>
+  <button type="button" class="wide" id="rkGo" disabled>Next</button>
 </div></div>
 
 <div class="veil" id="vRecover" hidden><div class="box">
   <h2>Forgot your password?</h2>
-  <div id="rvBioF"><p>Fingerprint unlock is on for this device, so you can use it to get in and choose a new password.</p><div class="ctl"><button type="button" class="go" id="rvBio">Use fingerprint</button></div><p style="margin:16px 0 6px">Or use your recovery key:</p></div>
-  <div id="rvKeyF"><div class="fld"><label for="rvKey">Recovery key</label><input id="rvKey" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" style="text-transform:uppercase"></div>
-    <div class="ctl"><button type="button" class="go" id="rvGo">Unlock with recovery key</button></div></div>
+  <div id="rvBioF"><p>Fingerprint unlock is on for this device, so you can use it to get in and choose a new password.</p><div class="ctl"><button type="button" class="go" id="rvBio">Use fingerprint</button></div><p style="margin:16px 0 6px">Or use your spare key:</p></div>
+  <div id="rvKeyF"><div class="fld"><label for="rvKey">Spare key</label><input id="rvKey" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" style="text-transform:uppercase"></div>
+    <div class="ctl"><button type="button" class="go" id="rvGo">Unlock with spare key</button></div></div>
   <p class="err" id="rvErr"></p>
   <div class="ctl"><button type="button" id="rvCancel">Back</button></div>
-  <p style="margin:14px 0 0;font-size:14px">Without your password, your fingerprint or your recovery key, nobody can open the data on this device. That is what keeps it private.</p>
+  <p style="margin:14px 0 0;font-size:14px">Without your password, your fingerprint or your spare key, nobody can open the data on this device. That is what keeps it private.</p>
 </div></div>
 
 <div class="veil dim" id="vDel" hidden><div class="box">
   <h2>Delete data</h2>
   <p>Choose what to delete. This can't be undone, so save a backup first if you might want anything back.</p>
-  <button type="button" class="opt" id="delRec"><b>Clear my records</b><small>Removes all expenses, income, savings goals and regular payments. Keeps your password, fingerprint unlock, recovery key, categories and settings.</small></button>
+  <button type="button" class="opt" id="delRec"><b>Clear my records</b><small>Removes all expenses, income, savings goals and regular payments. Keeps your password, fingerprint unlock, spare key, categories and settings.</small></button>
   <button type="button" class="opt dz" id="delAll"><b>Erase everything</b><small>Removes everything from this device, including the password. The app starts again as new.</small></button>
   <div class="ctl" style="margin-top:6px"><button type="button" class="go" id="delBk">Save a backup first</button><button type="button" id="delNo">Cancel</button></div>
 </div></div>
+
+<div class="veil" id="vSet" hidden><div class="box" style="text-align:center"><div class="sulab" hidden></div><div id="suBody"></div></div></div>
+
+<div class="veil dim" id="vNews" hidden><div class="box"><h2>✨ What's new</h2><ul class="news" id="newsList"></ul><button type="button" class="go wide" id="newsOk">Got it</button></div></div>
 
 <div class="veil" id="vTour" hidden><div class="box tour" id="tBox">
   <button type="button" class="link tback" id="tBack">‹ Back</button>
