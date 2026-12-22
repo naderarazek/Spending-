@@ -220,12 +220,6 @@ header.band{padding-top:max(clamp(20px,3vw,36px),env(safe-area-inset-top,0px))}
 .veil{padding-top:max(16px,env(safe-area-inset-top,0px));z-index:40}
 .wrap.narrow{max-width:760px}
 .homeg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,3vw,44px);align-items:start}
-.mtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
-.mtile{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;text-align:left;padding:14px 16px;min-height:76px;border:2px solid var(--soft);background:var(--panel);font-weight:400}
-.mtile .ic{font-size:30px;text-align:center}
-.mtile b{display:block;font-size:17px}
-.mtile small{display:block;color:var(--mute);font-size:14px}
-.mtile>span:last-child{font-size:24px;color:var(--mute)}
 .back{border:0;background:none;padding:0;min-height:40px;color:var(--mute);font-weight:700;margin-bottom:6px}
 .rkwarn{background:color-mix(in srgb,var(--red) 10%,var(--bg));border-left:5px solid var(--red);padding:12px 14px;color:var(--ink)!important;font-size:16px!important}
 .rk{font:800 clamp(20px,5.5vw,28px)/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;text-align:center;border:2px dashed var(--line);padding:16px 8px;margin:14px 0;word-break:break-word;user-select:all}
@@ -274,7 +268,6 @@ tr.er.on td{background:color-mix(in srgb,var(--acc) 12%,var(--bg))}
 .goal .bar,.goal .bar i,.lim .bar,.lim .bar i{border-radius:6px}
 .goal .bar{overflow:hidden}
 .yr .bars i{border-radius:4px}
-.mtile{border:1px solid var(--line);border-radius:18px}
 .tabbar{border-top:1px solid var(--line)}
 .tabbar button{border-radius:0}
 .tabbar button.on{color:var(--acc)}
@@ -528,6 +521,36 @@ td.n.down{color:var(--green)}
 
 @media(max-height:680px){#vRec .tic,#vSet .tic.sm,#vWelcome .tic{display:none}.sulab{margin-bottom:10px}}
 @media(max-width:600px) and (max-height:680px){.hero{padding:10px 16px}.hbar{margin:6px 0 4px}.sh{margin:9px 0 0}.homev .rc{padding:4px 2px}.hbtns{margin-top:6px}.hbtn{min-height:42px}}
+
+/* one screen everywhere: buttons, slim rows, small windows */
+.stiles>.stile:last-child:nth-child(even){grid-column:1/-1}
+.stile small.warn{color:var(--red)}.stile.dz b{color:var(--red)}
+.wclose{margin-top:14px}.sheet .box h3{margin:16px 0 4px;font-size:17px}
+.srw,.hlim{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:3px 10px;align-items:center;width:100%;text-align:left;font-weight:400;background:none;border:0;border-bottom:1px solid var(--soft);border-radius:0;padding:6px 2px;min-height:46px;font-size:15px}
+.sn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.sv{white-space:nowrap;font-size:14px}.sv.warn{font-weight:700}.se{font-size:14px}
+.sb{grid-column:1/-1;height:7px;border-radius:4px;background:var(--soft);overflow:hidden}.sb i{display:block;height:100%;border-radius:4px}
+.srw small{grid-column:1/-1;font-size:12px;color:var(--mute)}
+.friend.flim{padding:0;background:var(--panel)}.hlim{border:0;grid-template-columns:minmax(0,1fr) auto;padding:10px 14px}.hlim .sb{background:var(--line)}
+.lfoot{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom,0px));background:var(--bg);padding:10px 0 4px}.lfoot .wide{margin:0}
+.p3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.p3 small{display:block;font-size:12px;color:var(--mute)}.p3 b{font-size:18px;white-space:nowrap}.planbase .note{margin:6px 0 0;font-size:13px}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.hrow h2{margin:0}
+.gtiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gtile{display:flex;align-items:center;gap:10px;text-align:left;font-weight:400;padding:8px 10px;min-height:62px;border:1px solid var(--line);border-left-width:5px;border-radius:14px;background:var(--panel)}.gtile .ic{font-size:23px}.gtile b{display:block;font-size:14.5px;line-height:1.2}.gtile small{color:var(--mute);font-size:12.5px}
+.gl{list-style:none;margin:0 0 12px;padding:0}.gl li{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--soft)}.gl li>span{flex:1;min-width:0;font-size:15px;line-height:1.2;overflow-wrap:anywhere}.gl li>.link{flex:none;padding:6px}.gl select{flex:none;width:5.6em;min-height:40px;padding:4px 8px;font-size:14px}
+.tapn{display:none}
+@media(min-width:900px){.stiles>.stile:last-child:nth-child(even){grid-column:auto}.gtiles{grid-template-columns:repeat(3,1fr)}.lfoot{bottom:0}}
+@media(max-width:600px){
+ .band[data-scr=more]{padding-top:10px;padding-bottom:4px}.band[data-scr=stats]{padding-bottom:4px}.band[data-scr=home]{padding-bottom:0}.band[data-scr=more] h2{font-size:20px;margin-bottom:8px}.hrow h2{margin-bottom:0!important}
+ #rows .row{cursor:pointer;min-height:40px}#rows .row .sub{display:none}#rows .row.open .sub{display:block}.tapn{display:block;grid-column:1/-1;margin:4px 0 0;font-size:13px}
+ #year .yr{grid-template-columns:7.6em minmax(0,1fr) 3.4em;gap:0 8px;padding:4px 0}#year .yr .nm{font-size:13.5px;grid-column:auto}#year .yr .bars{grid-column:auto;grid-row:auto;gap:0}#year .yr .bars div{font-size:11px;line-height:15px;gap:5px}#year .yr .bars i{height:6px}#year .yr .ch{font-size:13px}
+ #yrsum{font-size:14px;margin:0 0 6px}
+ .hq{margin-bottom:6px}.hq summary{min-height:44px;padding:7px 14px;font-size:15px}
+ .goal{padding:12px 14px}.goal .bar{margin-top:6px}.goal .note{margin:5px 0!important;font-size:13.5px}.goal .ctl button{min-height:40px;padding:4px 14px;font-size:14px}
+}
+@media(max-width:600px) and (max-height:680px){.srw{min-height:42px}.gtile{min-height:54px;padding:5px 10px}.hq{margin-bottom:4px}.hq summary{min-height:38px;padding:4px 14px}}
+
+.hbot{margin-top:12px}
+@media(max-width:600px){.hbot{flex-wrap:nowrap;gap:6px;margin-top:8px}.hbot button{flex:1 1 auto;min-height:40px;padding:4px 6px;font-size:13px;white-space:nowrap}.hq{margin-bottom:5px}.hq summary{min-height:40px;padding:5px 14px}}
+@media(max-width:600px) and (max-height:680px){.hq{margin-bottom:3px}.hq summary{min-height:34px;}[data-sub=data] .stile{min-height:68px;padding-top:8px;padding-bottom:8px}[data-sub=data] h2,[data-sub=help] h2{margin-bottom:4px}[data-sub=data] .stiles{gap:7px}[data-sub=help] .hbot{margin-top:4px}[data-sub=data] #clearsample{padding:2px}.hq summary{padding:2px 14px}.stile{min-height:82px}.stile.wide{min-height:66px}[data-sub=where] .homeg{grid-template-columns:minmax(0,1fr) 112px}[data-sub=where] .donut .c span{display:none}#rows .row{min-height:32px;padding:3px 0}[data-sub=where] .fig b{font-size:17px}[data-sub=where] .fig:nth-child(n+2){display:none}}
 @media print{.panel form,#form,button{display:none}}
 </style>
 </head>
@@ -634,6 +657,7 @@ td.n.down{color:var(--green)}
     <div class="pie">
       <div class="donut" id="donut"></div>
       <div id="rows"></div>
+      <p class="note tapn">Tap a group to see what is in it.</p>
     </div>
   </div>
 </div></section>
@@ -671,13 +695,9 @@ td.n.down{color:var(--green)}
 <section class="band" data-scr="stats" data-sub="limits"><div class="wrap narrow">
   <button type="button" class="back" data-tab="stats">‹ Stats</button>
     <h2>Monthly limits</h2>
+    <p class="note" style="margin:-4px 0 6px">Tap a limit to change or remove it.</p>
     <div id="limits"></div>
-    <div class="limf">
-      <div><label for="lcat">Category</label><select id="lcat"></select></div>
-      <div><label for="lamt">Limit per month</label><input id="lamt" type="number" inputmode="decimal" min="0" step="1" placeholder="e.g. 200"></div>
-      <button type="button" id="lset">Set</button>
-    </div>
-    <p class="note">Set a limit to 0 to remove it. You get a warning near and over each limit.</p>
+    <div class="lfoot"><button type="button" class="go wide" id="lAdd">+ Add a limit</button></div>
 </div></section>
 
 <section class="band" data-scr="stats" data-sub="cal"><div class="wrap narrow">
@@ -689,64 +709,62 @@ td.n.down{color:var(--green)}
 
 <section class="band" data-scr="more" data-sub=""><div class="wrap narrow">
   <h2>More</h2>
-  <div class="mtiles" id="mtiles"></div>
+  <div class="stiles" id="mtiles"></div>
 </div></section>
 
 <section class="band" data-scr="more" data-sub="goals"><div class="wrap">
   <button type="button" class="back" data-tab="more">‹ More</button>
-  <div class="top" style="border:0;padding:0;margin-bottom:12px"><h2 style="margin:0">🎯 Savings goals</h2><button type="button" id="newGoal">+ New goal</button></div>
+  <div class="hrow stk2"><h2>🎯 Savings goals</h2><button type="button" id="newGoal">+ New goal</button></div>
   <div class="goals" id="goals"></div>
 </div></section>
 
 <section class="band" data-scr="more" data-sub="rules"><div class="wrap narrow">
   <button type="button" class="back" data-tab="more">‹ More</button>
-  <h2>🔁 Regular payments</h2>
-  <p class="note" style="margin:-4px 0 10px">Added automatically on their day each month. To set one up, tick “Repeat every month” when you add an expense.</p>
+  <div class="hrow stk2"><h2>🔁 Regular payments</h2><button type="button" id="newRule">+ New</button></div>
+  <p class="note" style="margin:0 0 10px">Added by themselves on their day each month.</p>
   <div id="rules"></div>
 </div></section>
 
-<section class="band" data-scr="more" data-sub="groups"><div class="wrap">
-  <button type="button" class="back" data-tab="more">‹ More</button>
-  <div class="top" style="border:0;padding:0;margin-bottom:12px">
-    <h2 style="margin:0">Groups and categories</h2>
-    <div class="ctl"><input id="ngname" maxlength="30" placeholder="New group name" style="width:12em"><button type="button" id="addg">Add group</button></div>
-  </div>
-  <p class="note" style="margin:-4px 0 14px">Similar categories sit together under a group. New categories are placed automatically; move any of them with its menu. Tap an icon to change it, or “+ Add category” to add one to a group.</p>
-  <div class="groups" id="groups"></div>
+<section class="band" data-scr="more" data-sub="groups"><div class="wrap narrow">
+  <div class="stk"><button type="button" class="back" data-tab="more">‹ More</button>
+  <div class="hrow"><h2>Groups</h2><button type="button" data-open="wNewG">+ New group</button></div></div>
+  <p class="note" style="margin:0 0 10px">Tap a group to see and change its categories.</p>
+  <div class="gtiles" id="groups"></div>
 </div></section>
+<div class="veil dim sheet" id="wGroup" hidden><div class="box"><h2 id="wgT"></h2><div id="wgBody"></div><div class="ctl wclose"><button type="button" data-shut="wGroup">Close</button></div></div></div>
+<div class="veil dim sheet" id="wNewG" hidden><div class="box"><h2>New group</h2><div class="fld"><label for="ngname">Name</label><input id="ngname" maxlength="30" placeholder="e.g. Pets"></div><p class="err" id="ngErr" role="status"></p><button type="button" class="go wide" id="addg">Add group</button><div class="ctl wclose"><button type="button" data-shut="wNewG">Close</button></div></div></div>
 
 <section class="band" data-scr="more" data-sub="plan"><div class="wrap narrow">
   <button type="button" class="back" data-tab="more">‹ More</button>
-  <h2 style="margin-top:0">📊 Budget plan</h2>
-  <p style="font-size:15px">Share your income out between groups, as a percentage or a fixed amount. The bars show how much of each share you've used this month.</p>
-  <div class="planbase" id="planBase"></div>
+  <h2>📊 Budget plan</h2>
+  <div class="planbase" id="planSum"></div>
   <div id="planRows"></div>
-  <div class="plansum" id="planSum"></div>
+  <div class="lfoot"><button type="button" class="go wide" id="pAdd">+ Add a group</button></div>
 </div></section>
 
-<section class="band" data-scr="more" data-sub="prefs"><div class="wrap">
+<section class="band" data-scr="more" data-sub="prefs"><div class="wrap narrow">
   <button type="button" class="back" data-tab="more">‹ More</button>
   <h2>Import and preferences</h2>
-  <div class="safe">
-    <div class="panel"><h3>Import from your bank</h3><p>Open a statement downloaded from your online banking (CSV, OFX or QIF). It is read on this device only, and you check everything before it is added.</p><div class="ctl"><button type="button" class="go" id="impBtn">Open a statement file</button></div></div>
-    <div class="panel"><h3>Preferences</h3>
-      <div class="fld"><label for="cur">Currency</label><select id="cur"><option value="EUR">€ Euro (EUR)</option><option value="GBP">£ Pound (GBP)</option><option value="USD">$ Dollar (USD)</option></select></div>
-      <div class="fld"><label for="theme">Colours</label><select id="theme"><option value="auto">Match my device (light or dark)</option><option value="light">Always light</option><option value="dark">Always dark</option></select></div>
-      <label class="rep"><input type="checkbox" id="friendOn"> Show friendly messages and tips</label>
-      <div class="fld"><label for="mstart">My month starts on</label><select id="mstart"></select></div>
-      <p style="margin-top:-6px">Choose your payday, for example the 25th, so each month runs from payday to payday.</p>
-      <h3>How you pay</h3><ul class="plist" id="paylist"></ul>
-      <div class="ctl" style="margin-top:10px"><input id="newpay" maxlength="20" placeholder="e.g. Revolut, Credit card" style="width:12em"><button type="button" id="addpay">Add</button></div>
-    </div>
+  <div class="stiles">
+<button type="button" class="stile wide" id="impBtn"><span class="ic" aria-hidden="true">🏦</span><span><b>Import from your bank</b><small>Open a statement you downloaded</small></span></button>
+<button type="button" class="stile " data-open="wCur"><span class="ic" aria-hidden="true">💱</span><span><b>Currency</b><small id="stCur"></small></span></button>
+<button type="button" class="stile " data-open="wTheme"><span class="ic" aria-hidden="true">🎨</span><span><b>Colours</b><small id="stTheme"></small></span></button>
+<button type="button" class="stile " data-open="wMonth"><span class="ic" aria-hidden="true">📅</span><span><b>My month starts</b><small id="stMonth"></small></span></button>
+<button type="button" class="stile " data-open="wPay"><span class="ic" aria-hidden="true">💳</span><span><b>How you pay</b><small id="stPay"></small></span></button>
+<button type="button" class="stile " data-open="wFriend"><span class="ic" aria-hidden="true">👋</span><span><b>Friendly messages</b><small id="stFriend"></small></span></button>
   </div>
 </div></section>
+<div class="veil dim sheet" id="wCur" hidden><div class="box"><h2>💱 Currency</h2><div class="fld"><label for="cur">Show amounts in</label><select id="cur"><option value="EUR">€ Euro (EUR)</option><option value="GBP">£ Pound (GBP)</option><option value="USD">$ Dollar (USD)</option></select></div><div class="ctl wclose"><button type="button" data-shut="wCur">Close</button></div></div></div>
+<div class="veil dim sheet" id="wTheme" hidden><div class="box"><h2>🎨 Colours</h2><div class="fld"><label for="theme">Light or dark</label><select id="theme"><option value="auto">Same as my device</option><option value="light">Always light</option><option value="dark">Always dark</option></select></div><div class="ctl wclose"><button type="button" data-shut="wTheme">Close</button></div></div></div>
+<div class="veil dim sheet" id="wMonth" hidden><div class="box"><h2>📅 My month starts</h2><p>Choose your payday, for example the 25th, so each month runs from payday to payday.</p><div class="fld"><label for="mstart">Starts on the</label><select id="mstart"></select></div><div class="ctl wclose"><button type="button" data-shut="wMonth">Close</button></div></div></div>
+<div class="veil dim sheet" id="wPay" hidden><div class="box"><h2>💳 How you pay</h2><ul class="plist" id="paylist"></ul><div class="ctl" style="margin-top:12px;flex-wrap:nowrap"><input id="newpay" maxlength="20" placeholder="e.g. Revolut" style="flex:1;min-width:0"><button type="button" id="addpay">Add</button></div><div class="ctl wclose"><button type="button" data-shut="wPay">Close</button></div></div></div>
+<div class="veil dim sheet" id="wFriend" hidden><div class="box"><h2>👋 Friendly messages</h2><p>Short, kind notes on Home, for example when you spend less than last month. At most one at a time.</p><label class="rep"><input type="checkbox" id="friendOn"> Show friendly messages</label><div class="ctl wclose"><button type="button" data-shut="wFriend">Close</button></div></div></div>
 
 <section class="band" data-scr="more" data-sub="help"><div class="wrap narrow">
   <button type="button" class="back" data-tab="more">‹ More</button>
   <h2>❓ Help</h2>
-  <p class="note" style="margin:-4px 0 10px">Tap a question.</p>
   <div id="helpList"></div>
-  <div class="ctl" style="margin-top:16px"><button type="button" id="newsShow">✨ What's new</button><button type="button" data-tour="1">Welcome tour</button><button type="button" data-tab="more" data-sub="privacy">🔒 Privacy</button></div>
+  <div class="ctl hbot"><button type="button" id="newsShow">✨ What's new</button><button type="button" data-tour="1">Welcome tour</button><button type="button" data-tab="more" data-sub="privacy">🔒 Privacy</button></div>
 </div></section>
 
 <section class="band" data-scr="more" data-sub="privacy"><div class="wrap narrow">
@@ -772,24 +790,27 @@ td.n.down{color:var(--green)}
 <!--/pv-->
 </div></section>
 
-<section class="band" data-scr="more" data-sub="data"><div class="wrap">
+<section class="band" data-scr="more" data-sub="data"><div class="wrap narrow">
   <button type="button" class="back" data-tab="more">‹ More</button>
   <h2>Backup and security</h2>
-  <div class="safe">
-    <div class="panel" id="instPanel"><h3>Install on this device</h3><p id="inststatus"></p><div class="ctl"><button class="go" id="instBtn" hidden>Install app</button></div></div>
-    <div class="panel"><h3>Password</h3><p id="secstatus"></p><div class="ctl"><button id="pwBtn">Change password</button></div>
-      <h3 style="margin-top:18px">Fingerprint or face unlock</h3><p id="biostatus"></p><div class="ctl"><button id="bioBtn" hidden>Turn on fingerprint unlock</button></div>
-      <div class="fld" style="margin-top:12px"><label for="idle">Lock automatically after</label><select id="idle"><option value="5">5 minutes idle</option><option value="10">10 minutes idle</option><option value="30">30 minutes idle</option><option value="0">Never</option></select></div></div>
-    <div class="panel"><h3>🔑 Spare key</h3><p id="rkstatus"></p><div class="ctl"><button type="button" id="rkShow">Show my spare key</button><button type="button" class="link" id="rkNew">Make a new key</button></div></div>
-    <div class="panel"><h3>Storage on this device</h3><p id="storeInfo">Checking…</p></div>
-    <div class="panel"><h3>Backup</h3><p id="bkstatus"></p><div class="ctl"><button class="go" id="backup">Save a backup file</button></div></div>
-    <div class="panel"><h3>Restore or move devices</h3><p>Open a backup file from this or another device. You can merge it with what's here or replace everything.</p><div class="ctl"><button id="restore">Open a backup file</button></div></div>
-    <div class="panel delp"><h3>Delete data</h3><p>Clear the expenses and income you've entered but keep your password and settings, or erase everything and start again as new.</p><div class="ctl"><button type="button" class="danger" id="delBtn">Delete data…</button></div></div>
-    <div class="panel" id="autoPanel"><h3>Automatic backup</h3><p id="autostatus"></p><div class="ctl"><button id="autoBtn">Choose backup file</button><button class="link" id="autoOff" hidden>Turn off</button></div></div>
+  <div class="stiles">
+<button type="button" class="stile wide" data-open="wBackup"><span class="ic" aria-hidden="true">💾</span><span><b>Save a backup</b><small id="stBackup"></small></span></button>
+<button type="button" class="stile " id="restore"><span class="ic" aria-hidden="true">📂</span><span><b>Open a backup</b><small>Restore or move phone</small></span></button>
+<button type="button" class="stile " data-open="wKey"><span class="ic" aria-hidden="true">🔑</span><span><b>Spare key</b><small id="stKey"></small></span></button>
+<button type="button" class="stile " data-open="wLock"><span class="ic" aria-hidden="true">🔐</span><span><b>Password and lock</b><small id="stLock"></small></span></button>
+<button type="button" class="stile " data-open="wExport"><span class="ic" aria-hidden="true">📄</span><span><b>Export to a spreadsheet</b><small>For Excel</small></span></button>
+<button type="button" class="stile " data-open="wStore"><span class="ic" aria-hidden="true">📱</span><span><b>Storage</b><small>Space on this device</small></span></button>
+<button type="button" class="stile dz" id="delBtn"><span class="ic" aria-hidden="true">🗑️</span><span><b>Delete data</b><small>Clear or erase</small></span></button>
   </div>
-  <div class="ctl" style="margin-top:16px"><button class="link" id="export">Export spreadsheet (CSV, not encrypted)</button><button class="link" id="clearsample" hidden>Remove example entries</button></div>
-  <p class="note">Everything stays on this device. The app works with no internet, and it is blocked from sending your data anywhere.</p>
+  <p style="margin:10px 0 0;text-align:center"><button class="link" id="clearsample" hidden>Remove example entries</button></p>
 </div></section>
+<div class="veil dim sheet" id="wBackup" hidden><div class="box"><h2>💾 Save a backup</h2><p id="bkstatus"></p><button class="go wide" id="backup">Save a backup file</button><div id="autoPanel"><h3>Automatic backup</h3><p id="autostatus"></p><div class="ctl"><button id="autoBtn">Choose backup file</button><button class="link" id="autoOff" hidden>Turn off</button></div></div><div class="ctl wclose"><button type="button" data-shut="wBackup">Close</button></div></div></div>
+<div class="veil dim sheet" id="wKey" hidden><div class="box"><h2>🔑 Spare key</h2><p id="rkstatus"></p><button type="button" class="go wide" id="rkShow">Show my spare key</button><button type="button" class="link" id="rkNew">Make a new key</button><div class="ctl wclose"><button type="button" data-shut="wKey">Close</button></div></div></div>
+<div class="veil dim sheet" id="wLock" hidden><div class="box"><h2>🔐 Password and lock</h2><p id="secstatus"></p><button class="wide" id="pwBtn">Change password</button><h3>Fingerprint or face unlock</h3><p id="biostatus"></p><button id="bioBtn" class="wide" hidden>Turn on fingerprint unlock</button><div class="fld" style="margin-top:12px"><label for="idle">Lock automatically after</label><select id="idle"><option value="5">5 minutes idle</option><option value="10">10 minutes idle</option><option value="30">30 minutes idle</option><option value="0">Never</option></select></div><div class="ctl wclose"><button type="button" data-shut="wLock">Close</button></div></div></div>
+<div class="veil dim sheet" id="wExport" hidden><div class="box"><h2>📄 Export to a spreadsheet</h2><p>Makes a CSV file with all your expenses and income, to open in Excel or Google Sheets.</p><p class="warn">This file is not locked with your password, so keep it somewhere safe.</p><button class="go wide" id="export">Save the spreadsheet</button><div class="ctl wclose"><button type="button" data-shut="wExport">Close</button></div></div></div>
+<div class="veil dim sheet" id="wStore" hidden><div class="box"><h2>📱 Storage</h2><p id="storeInfo">Checking…</p><div id="instPanel"><h3>Install on this device</h3><p id="inststatus"></p><button class="go wide" id="instBtn" hidden>Install app</button></div><div class="ctl wclose"><button type="button" data-shut="wStore">Close</button></div></div></div>
+<div class="veil dim sheet" id="wLimit" hidden><div class="box"><h2 id="wlT"></h2><div class="fld" id="wlCat"><label for="lcat">Category</label><select id="lcat"></select></div><div class="fld"><label for="lamt">Limit per month</label><input id="lamt" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 150"></div><p class="err" id="wlErr" role="status"></p><button type="button" class="go wide" id="lset">Save</button><div class="ctl"><button type="button" data-shut="wLimit">Cancel</button><button type="button" class="link" style="color:var(--red)" id="wlDel">Remove limit</button></div></div></div>
+<div class="veil dim sheet" id="wPlan" hidden><div class="box"><h2 id="wpT"></h2><div class="fld" id="wpG"><label for="wpSel">Group</label><select id="wpSel"></select></div><div class="f2"><div class="fld"><label for="wpVal">How much</label><input id="wpVal" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 10"></div><div class="fld"><label for="wpType">Percent or amount</label><select id="wpType"><option value="p">% of income</option><option value="a">€ a month</option></select></div></div><p class="note" id="wpHint" style="margin:0 0 6px;min-height:1.4em"></p><p class="err" id="wpErr" role="status"></p><button type="button" class="go wide" id="wpSave">Save</button><div class="ctl"><button type="button" data-shut="wPlan">Cancel</button><button type="button" class="link" style="color:var(--red)" id="wpDel">Remove from plan</button></div></div></div>
 <div class="veil dim sheet" id="vMoney" hidden><div class="box"><h2>💶 Money in and out</h2><div class="money" id="money"></div><div class="ctl" style="margin-top:14px"><button type="button" class="go" id="moneyOk">Close</button><button type="button" data-mode="in" data-go="1">+ Add money in</button></div></div></div>
 </main>
 
@@ -930,7 +951,7 @@ td.n.down{color:var(--green)}
   <div class="f2"><div class="fld"><label for="gTarget">Target amount</label><input id="gTarget" type="text" inputmode="decimal" placeholder="e.g. 2000" autocomplete="off"></div>
   <div class="fld"><label for="gBy">By (optional)</label><input id="gBy" type="month"></div></div>
   <div class="fld"><label for="gIcon">Icon</label><div class="ctl"><button type="button" id="gIcon" class="icb" style="font-size:30px;border-color:var(--mute);min-height:52px;padding:0 12px">🎯</button><span class="note" style="margin:0">Tap to choose a different icon</span></div></div>
-  <p class="err" id="gErr"></p><div class="ctl"><button type="button" class="go" id="gSave">Save goal</button><button type="button" id="gCancel">Cancel</button></div>
+  <p class="err" id="gErr"></p><div class="ctl"><button type="button" class="go" id="gSave">Save goal</button><button type="button" id="gCancel">Cancel</button><button type="button" class="link" style="color:var(--red)" id="gDel" hidden>Delete</button></div>
 </div></div>
 
 <div class="veil dim" id="vImp" hidden><div class="box wide">
