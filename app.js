@@ -10,7 +10,8 @@ const GROUPS=[
  {id:'fun',name:'Fun & leisure',color:'#a89ce8',kw:'fun entertainment hobby hobbies game games gaming movie movies cinema music concert holiday trip vacation streaming books party festival'},
  {id:'shopping',name:'Shopping',color:'#ec8fb3',kw:'shop shopping clothes clothing fashion shoes electronics gadget gadgets gift gifts cosmetics jewellery homeware'},
  {id:'bills',name:'Bills & money',color:'#93a3b5',kw:'bill bills phone mobile insurance bank fee fees tax loan debt interest charity donation'},
- {id:'family',name:'Family & pets',color:'#5ec0d1',kw:'family kids kid child children school childcare pet pets dog cat vet baby education tuition toys'},
+ {id:'family',name:'Family & pets',color:'#5ec0d1',kw:'family kids kid child children school childcare pet pets dog cat vet baby toys'},
+ {id:'edu',name:'Education',color:'#b5bf4a',kw:'education school college university course exam tuition student study learning lesson tutor'},
  {id:'other',name:'Other',color:'#bdbdbd',kw:''}];
 const DEF=[
  ['ins','Home & other insurance','bills','insurance home contents life'],
@@ -23,11 +24,12 @@ const DEF=[
  ['phone','Phone','bills','phone mobile o2 vodafone giffgaff three'],['bank','Bank & fees','bills','fee bank interest charge'],
  ['carins','Car insurance','car','car motor insurance axa aviva fbd allianz liberty admiral'],['carsvc','Car service & repairs','car','car service repair repairs garage tyre tyres mechanic parts valet wash'],
  ['nct','NCT test','car','nct'],['rtax','Road tax','car','road motor tax'],['park','Parking & tolls','car','parking toll tolls eflow'],
- ['kids','Childcare & school','family','nursery school childcare uniform'],['pets','Pets','family','vet pet dog cat'],
+ ['kids','Childcare','family','nursery childcare creche babysitter childminder montessori'],['pets','Pets','family','vet pet dog cat'],
+ ['esch','School fees','edu','school school_fees voluntary_contribution'],['ecol','College and courses','edu','college university tuition course courses exam exams degree udemy coursera ucd dcu'],['ebook','Books and stationery','edu','school_book school_books schoolbook schoolbooks textbook textbooks workbook copybook copybooks stationery pens pencils easons eason'],['eles','Private lessons','edu','grinds tutor tutoring private_lesson maths arabic piano guitar violin'],['euni','Uniforms','edu','uniform uniforms school_uniform school_shoes'],['etrip','School trips','edu','school_trip school_tour field_trip'],
  ['other','Other','other','']].map(([id,name,group,kw])=>({id,name,group,kw,def:true}));
 const SYM={GBP:'£',EUR:'€',USD:'$'};
-const ICON={rent:'🏠',util:'💡',bins:'🗑️',net:'🌐',groc:'🛒',eat:'🍽️',cafe:'☕',fuel:'⛽',pt:'🚆',taxi:'🚕',pharm:'💊',gym:'🏋️',sport:'⚽',hins:'🏥',doc:'🩺',ent:'🎬',subs:'📺',hob:'📚',clo:'👕',elec:'💻',gift:'🎁',phone:'📱',ins:'🛡️',bank:'🏦',kids:'🎒',pets:'🐾',carins:'🚗',carsvc:'🔧',nct:'📋',rtax:'🧾',park:'🅿️',other:'📦'};
-const GICON={home:'🏠',food:'🍴',transport:'🚌',car:'🚗',health:'🩺',fun:'🎉',shopping:'🛍️',bills:'💳',family:'👪',other:'📦'};
+const ICON={rent:'🏠',util:'💡',bins:'🗑️',net:'🌐',groc:'🛒',eat:'🍽️',cafe:'☕',fuel:'⛽',pt:'🚆',taxi:'🚕',pharm:'💊',gym:'🏋️',sport:'⚽',hins:'🏥',doc:'🩺',ent:'🎬',subs:'📺',hob:'📚',clo:'👕',elec:'💻',gift:'🎁',phone:'📱',ins:'🛡️',bank:'🏦',kids:'👶',esch:'🏫',ecol:'🎓',ebook:'✏️',eles:'🧑‍🏫',euni:'👔',etrip:'🎒',pets:'🐾',carins:'🚗',carsvc:'🔧',nct:'📋',rtax:'🧾',park:'🅿️',other:'📦'};
+const GICON={home:'🏠',food:'🍴',transport:'🚌',car:'🚗',health:'🩺',fun:'🎉',shopping:'🛍️',bills:'💳',family:'👪',edu:'🎓',other:'📦'};
 const ICON_SET=['🛒','🍽️','☕','🍕','🍺','🥖','🍎','⛽','🚗','🔧','🅿️','🚆','🚌','🚕','✈️','🚲','🏠','💡','🔥','💧','🌐','📱','💊','🩺','🦷','🏥','🏋️','⚽','🏊','🧘','🎬','📺','🎮','📚','🎵','🎉','🎨','👕','👟','💻','🎁','💄','✂️','🐾','🎒','👶','🏦','🛡️','🧾','💳','📋','🌍','🏨','🕌','⛪','❤️','🎓','🧹','📦','⭐'];
 const INCATS=[{id:'sal',name:'Salary',icon:'💼',kw:'salary wages wage payroll pay'},{id:'side',name:'Side work',icon:'🛠️',kw:'freelance invoice side job contract'},{id:'benef',name:'Benefits',icon:'🏛️',kw:'benefit benefits allowance welfare pension'},{id:'refund',name:'Refunds',icon:'↩️',kw:'refund return cashback rebate'},{id:'gin',name:'Gifts received',icon:'🎁',kw:'gift present'},{id:'oin',name:'Other income',icon:'💶',kw:''}];
 const inById=id=>INCATS.find(c=>c.id===id)||INCATS[INCATS.length-1];
@@ -60,6 +62,9 @@ const blank=()=>({currency:CUR0,subs:{},plan:{},custom:[],groups:[],moves:{},ico
 let dayF=null,hf='all';
 let S=blank(),E=[],N=[],view=ymOf(today()),editing=null,catTouched=false,ncManual=false,lastDel=null;
 const money=(v,dp)=>(v<0?'-':'')+SYM[S.currency]+Math.abs(v||0).toLocaleString('en-GB',{minimumFractionDigits:dp??2,maximumFractionDigits:dp??2});
+/* someone who had already made their own Education group: its categories join the built-in one */
+function eduFix(){for(const g of(S.groups||[]).filter(g=>/^\s*education\s*$/i.test(g.name||''))){S.custom=(S.custom||[]).map(c=>c.group===g.id?{...c,group:'edu'}:c);S.moves=Object.fromEntries(Object.entries(S.moves||{}).map(([k,v])=>[k,v===g.id?'edu':v]));
+  const p={...(S.plan||{})};if(p[g.id]){if(!p.edu)p.edu=p[g.id];delete p[g.id];S.plan=p}S.groups=S.groups.filter(x=>x.id!==g.id)}}
 const groups=()=>GROUPS.concat((S.groups||[]).map(g=>({kw:'',...g})));
 const cats=()=>DEF.concat(S.custom||[]).map(c=>({...c,group:(S.moves||{})[c.id]||c.group}));
 const catIcon=c=>(S.icons||{})[c.id]||c.icon||ICON[c.id]||GICON[c.group]||'📁';
@@ -81,7 +86,7 @@ function guessCat(note){
   const prev=E.filter(e=>e.note&&e.note.toLowerCase().trim()===String(note).toLowerCase().trim()).sort((a,b)=>b.date.localeCompare(a.date))[0];
   if(prev)return{id:prev.cat,hit:'your earlier entries'};
   for(const c of cats()){
-    const words=((c.kw||'')+' '+(c.def?'':c.name)).toLowerCase().split(/\s+/).filter(w=>w.length>=2);
+    const words=((c.kw||'')+' '+(c.def?'':c.name)).toLowerCase().split(/\s+/).filter(w=>w.length>=2).map(w=>w.replace(/_/g,' '));
     let sc=0,hw='';for(const w of new Set(words)){if(n.includes(' '+w+' ')||(w.length>=5&&n.includes(' '+w))){sc+=w.length;if(w.length>hw.length)hw=w}}
     const nm=' '+c.name.toLowerCase().replace(/[^a-z0-9&]+/g,' ').trim()+' ';if(nm.trim().length>=3&&n.includes(nm)){sc+=50;hw=c.name.toLowerCase()}  // the full category name wins
     if(sc>bs){bs=sc;best=c.id;hit='“'+hw+'”'}
@@ -227,7 +232,7 @@ async function unlockPw(){if(Date.now()<waitUntil){$('lErr').textContent='Too ma
 $('lGo').onclick=unlockPw;$('lpw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();unlockPw()}});$('lockForm').addEventListener('submit',e=>{e.preventDefault();unlockPw()});
 $('lBio').onclick=()=>bioUnlock(false);
 $('lockNow').onclick=lock;
-function load(d){S={...blank(),...(d&&d.S||{})};E=Array.isArray(d&&d.E)?d.E:[];N=Array.isArray(d&&d.N)?d.N:[]}
+function load(d){S={...blank(),...(d&&d.S||{})};E=Array.isArray(d&&d.E)?d.E:[];N=Array.isArray(d&&d.N)?d.N:[];eduFix()}
 
 /* ================= welcome ================= */
 $('wSet').onclick=async()=>{const a=$('w1').value,b=$('w2').value;
@@ -278,7 +283,7 @@ async function finishRestore(msg){const fromW=$('vRestore').dataset.w;$('vRestor
     if(rData._dek){dek=rData._dek;pwWrap=rData._pw;recWrap=rData._rec||null;if(rData._rec&&rkNorm(rPass).length===24)setTimeout(()=>openPw('new'),50)}else if(rPass.length>=6&&rkNorm(rPass).length!==24)await newVault(rPass);else{view=pOf(today());render();openPw('set');toast(msg,false);return}}
   view=pOf(today());runRules();changed();bumpIdle();toast(msg,false);ensureRec()}
 $('rReplace').onclick=()=>{if(!rData)return;const keep=dek&&!$('vRestore').dataset.w?{rk:S.rk,rkOk:S.rkOk,rkAt:S.rkAt,rkSeen:S.rkSeen}:null;load(rData);if(keep){Object.assign(S,keep)}finishRestore('Restored '+E.length+' expenses')};
-$('rMerge').onclick=()=>{if(!rData)return;const before=E.length;mergeIn(rData);finishRestore('Merged: '+(E.length-before)+' new expense'+(E.length-before===1?'':'s')+' added')};
+$('rMerge').onclick=()=>{if(!rData)return;const before=E.length;mergeIn(rData);eduFix();finishRestore('Merged: '+(E.length-before)+' new expense'+(E.length-before===1?'':'s')+' added')};
 function mergeIn(d){
   const inS={...blank(),...(d.S||{})},del={...(S.deleted||{})};
   for(const[k,v]of Object.entries(inS.deleted||{}))del[k]=Math.max(del[k]||0,v);
@@ -951,7 +956,7 @@ document.addEventListener('keydown',ev=>{const r=ev.target.closest&&ev.target.cl
 document.addEventListener('click',ev=>{const row=ev.target.closest('tr[data-row]');if(row&&!ev.target.closest('button')){startEdit(row.dataset.row);return}
   const t=ev.target.closest('button');if(!t)return;
   if(t.dataset.tour){openTour(false);return}
-  if(t.dataset.open){$(t.dataset.open).hidden=false;$(t.dataset.open).scrollTop=0;if(t.dataset.open==='wStore')storeInfo();return}
+  if(t.dataset.open){$(t.dataset.open).hidden=false;$(t.dataset.open).scrollTop=0;if(t.dataset.open==='wStore')storeInfo();if(t.dataset.open==='wShare')$('shMsg').textContent='';return}
   if(t.dataset.shut){$(t.dataset.shut).hidden=true;return}
   if(t.dataset.og){openGroup(t.dataset.og);return}
   if(t.dataset.le){openLimit(t.dataset.le);return}
@@ -1100,7 +1105,7 @@ $('tSkip').onclick=()=>{tI=TOUR.length-1;tPaint()};   // skipping still shows th
 {let x0=null;$('tBox').addEventListener('pointerdown',e=>{x0=e.clientX});$('tBox').addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)<60)return;if(dx<0&&tI<TOUR.length-1){tI++;tPaint()}else if(dx>0&&tI>0){tI--;tPaint()}})}
 
 /* ================= sub-categories and split receipts ================= */
-const DEF_SUBS={groc:[['meat','Meat and fish'],['veg','Fruit and veg'],['clean','Cleaning items'],['ogroc','Other groceries']],'in:sal':[['basic','Basic salary'],['allow','Allowance'],['bonus','Bonus'],['ot','Overtime']]};
+const DEF_SUBS={ebook:[['book','Books'],['stat','Stationery'],['ostat','Other supplies']],groc:[['meat','Meat and fish'],['veg','Fruit and veg'],['clean','Cleaning items'],['ogroc','Other groceries']],'in:sal':[['basic','Basic salary'],['allow','Allowance'],['bonus','Bonus'],['ot','Overtime']]};
 function subsOf(cat){const m=S.subs||{};if(Array.isArray(m[cat]))return m[cat];return(DEF_SUBS[cat]||[]).map(([id,name])=>({id,name}))}
 function subName(cat,id){const x=subsOf(cat).find(z=>z.id===id);return x?x.name:'Not sorted'}
 const subKey=(e,isIn)=>(isIn?'in:':'')+e.cat;
@@ -1181,16 +1186,20 @@ $('ioPrev').onclick=()=>{ioEnd=addM(ioEnd||view,narrow()?-6:-12);renderIO()};
 $('ioNext').onclick=()=>{const cur=pOf(today());ioEnd=addM(ioEnd||view,narrow()?6:12);if(ioEnd>cur)ioEnd=cur;renderIO()};
 
 /* ================= budget plan ================= */
-const planCount=()=>Object.values(S.plan||{}).filter(x=>x&&x.v>0).length;
+const planCount=()=>planUse().filter(z=>z.x&&z.x.v>0).length;
 function planBase(){const cur=pOf(today());let tin=sum(N.filter(e=>pOf(e.date)===cur)),from=cur;if(!tin){const pv=addM(cur,-1),t2=sum(N.filter(e=>pOf(e.date)===pv));if(t2){tin=t2;from=pv}}return{tin,from,cur}}
 const planAmt=(x,tin)=>!x||!(x.v>0)?0:x.t==='p'?tin*x.v/100:x.v;
-function planUse(){const{tin,cur}=planBase(),rows=monthRows(cur),sp={};for(const e of rows){const g=cById(e.cat).group;sp[g]=(sp[g]||0)+(+e.amount)}
-  return groups().map(g=>{const x=(S.plan||{})[g.id],a=planAmt(x,tin);return{g,x,a,s:sp[g.id]||0}})}
+function planUse(){const{tin,cur}=planBase(),sg={},sc={},P=S.plan||{},out=[];for(const e of monthRows(cur)){const g=cById(e.cat).group;sg[g]=(sg[g]||0)+(+e.amount);sc[e.cat]=(sc[e.cat]||0)+(+e.amount)}
+  for(const g of groups()){const x=P[g.id],on=!!(x&&x.v>0);out.push({id:g.id,g,ic:gIcon(g),x,a:planAmt(x,tin),s:sg[g.id]||0});
+    for(const c of cats())if(c.group===g.id){const y=P['c:'+c.id];if(y&&y.v>0)out.push({id:'c:'+c.id,g:{id:g.id,name:c.name},ic:catIcon(c),x:y,a:planAmt(y,tin),s:sc[c.id]||0,cat:true,inside:on})}}
+  return out}
+/* a category inside a planned group is part of that group's share, so it is not added a second time */
+function planTotal(u){let t=0;for(const g of groups()){const own=u.find(z=>!z.cat&&z.id===g.id),kids=u.filter(z=>z.cat&&z.g.id===g.id).reduce((n,z)=>n+z.a,0);t+=Math.max(own?own.a:0,kids)}return t}
 function renderPlan(){const{tin,from,cur}=planBase(),u=planUse();
-  const set=u.filter(z=>z.a>0||(z.x&&z.x.v>0)),planned=u.reduce((t,z)=>t+z.a,0),un=tin-planned;
+  const set=u.filter(z=>z.a>0||(z.x&&z.x.v>0)),planned=planTotal(u),un=tin-planned;
   $('planSum').innerHTML=tin?'<div class="p3"><div><small>Money in</small><b>'+esc(money(tin,0))+'</b></div><div><small>Planned</small><b>'+esc(money(planned,0))+'</b></div><div><small>'+(un<0?'Too much':'Not planned')+'</small><b class="'+(un<0?'warn':'ok')+'">'+esc(money(Math.abs(un),0))+'</b></div></div>'+(from!==cur?'<p class="note">Nothing in yet this month, so this uses '+esc(pName(from,true))+'.</p>':''):'<p style="margin:0">Add your income with + Money in first, so percentages can be worked out. Fixed amounts work anyway.</p>';
-  $('planRows').innerHTML=set.length?set.map(({g,x,a,s})=>slimRow('data-pe="'+esc(g.id)+'"',gIcon(g)+' '+g.name+(x.t==='p'?' · '+x.v+'%':''),s,a)).join(''):'<div class="empty">Share your income out between groups, for example 10% for food. You will see how much of each share is used.</div>';
-  $('pAdd').hidden=set.length>=u.length}
+  $('planRows').innerHTML=set.length?set.map(({id,ic,g,x,a,s,inside})=>slimRow('data-pe="'+esc(id)+'"'+(inside?' data-in="1"':''),ic+' '+g.name+(x.t==='p'?' · '+x.v+'%':''),s,a)).join(''):'<div class="empty">Share out your income, for example 10% for food or €200 for groceries. You will see how much of each share is used.</div>';
+  $('pAdd').hidden=!planOpts()}
 /* the small window for one limit or one plan */
 let edId=null;
 function openLimit(id){edId=id;const free=cats().filter(c=>!((S.limits||{})[c.id]>0));$('wlT').textContent=id?catIcon(cById(id))+' '+cById(id).name+' limit':'Add a limit';$('wlCat').hidden=!!id;$('wlDel').hidden=!id;$('wlErr').textContent='';
@@ -1200,10 +1209,16 @@ $('lAdd').onclick=()=>openLimit(null);
 $('lset').onclick=()=>{const id=edId||$('lcat').value,v=Math.round(calc($('lamt').value)*100)/100;if(!id||!(v>0)||v>1e9){$('wlErr').textContent='Type an amount above zero.';return}
   S.limits={...(S.limits||{}),[id]:v};S.su=Date.now();$('wLimit').hidden=true;changed();toast('Limit saved',false)};
 $('wlDel').onclick=()=>{S.limits={...(S.limits||{}),[edId]:0};S.su=Date.now();$('wLimit').hidden=true;changed();toast('Limit removed',false)};
-function openPlan(id){edId=id;const x=(S.plan||{})[id];$('wpT').textContent=id?gIcon(gById(id))+' '+gById(id).name:'Add a group';$('wpG').hidden=!!id;$('wpDel').hidden=!id;$('wpErr').textContent='';
-  if(!id)$('wpSel').innerHTML=groups().filter(g=>!((S.plan||{})[g.id]&&S.plan[g.id].v>0)).map(g=>'<option value="'+esc(g.id)+'">'+esc(gIcon(g))+' '+esc(g.name)+'</option>').join('');
+function planOpts(){const P=S.plan||{},free=k=>!(P[k]&&P[k].v>0),o=(v,t)=>'<option value="'+esc(v)+'">'+esc(t)+'</option>';
+  return groups().map(g=>{const cs=cats().filter(c=>c.group===g.id),h=(free(g.id)?o(g.id,gIcon(g)+' '+(cs.length?'All of ':'')+g.name):'')+cs.filter(c=>free('c:'+c.id)).map(c=>o('c:'+c.id,catIcon(c)+' '+c.name)).join('');return h?'<optgroup label="'+esc(g.name)+'">'+h+'</optgroup>':''}).join('')}
+function openPlan(id){edId=id;const x=(S.plan||{})[id],z=id&&planUse().find(q=>q.id===id);$('wpT').textContent=z?z.ic+' '+z.g.name:'Add to the plan';$('wpG').hidden=!!id;$('wpDel').hidden=!id;$('wpErr').textContent='';
+  if(!id)$('wpSel').innerHTML=planOpts();
   $('wpVal').value=x?x.v:'';$('wpType').options[1].textContent=cSym()+' a month';$('wpType').value=x?x.t:'p';wpHint();$('wPlan').hidden=false;if(id)$('wpVal').focus()}
-function wpHint(){const v=calc($('wpVal').value),{tin}=planBase();$('wpHint').textContent=$('wpType').value==='p'&&v>0&&tin?'That is '+money(tin*v/100,0)+' a month.':$('wpType').value==='a'&&v>0&&tin?'That is '+Math.round(v/tin*100)+'% of your money in.':''}
+function wpHint(){const v=calc($('wpVal').value),{tin}=planBase(),id=edId||$('wpSel').value||'',t=$('wpType').value;let h=t==='p'&&v>0&&tin?'That is '+money(tin*v/100,0)+' a month.':t==='a'&&v>0&&tin?'That is '+Math.round(v/tin*100)+'% of your money in.':'';
+  if(id.slice(0,2)==='c:'){const c=cById(id.slice(2)),g=gById(c.group),p=(S.plan||{})[g.id];if(p&&p.v>0){const kids=planUse().filter(z=>z.cat&&z.g.id===g.id&&z.id!==id).reduce((n,z)=>n+z.a,0)+(v>0?planAmt({t,v},tin):0),over=kids>planAmt(p,tin)+.005;
+    h+=(h?' ':'')+(over?'Your '+g.name+' categories now come to '+money(kids,0)+', more than the '+money(planAmt(p,tin),0)+' for the whole group.':'It is part of your '+g.name+' share, so it is not counted twice.')}}
+  $('wpHint').textContent=h}
+$('wpSel').addEventListener('change',wpHint);
 $('wpVal').addEventListener('input',wpHint);$('wpType').addEventListener('change',wpHint);
 $('pAdd').onclick=()=>openPlan(null);
 $('wpSave').onclick=()=>{const id=edId||$('wpSel').value,v=calc($('wpVal').value);if(!id||!(v>0)||v>1e9){$('wpErr').textContent='Type a number above zero.';return}if($('wpType').value==='p'&&v>100){$('wpErr').textContent='A percentage can be 100 at most.';return}planSet(id,$('wpVal').value,$('wpType').value);$('wPlan').hidden=true;toast('Plan saved',false)};
@@ -1241,7 +1256,7 @@ for(const id of['amt','note'])$(id).addEventListener('input',()=>{if(coachOn){cl
 $('coachX').onclick=()=>{coachEnd();show('home')};
 
 /* ================= what's new: one small card after an update ================= */
-const NEWS={v:'11',items:['Every page now fits on <b>one screen</b>, except History.','Tap a <b>monthly limit</b> to change or remove it.','<b>Home</b> shows a small bar when a limit is close or passed.','<b>Budget plan</b> shows only the groups you planned, with the total on top.']};
+const NEWS={v:'13',items:['New <b>Education</b> group: school fees, college, books and stationery, private lessons, uniforms and school trips.','<b>Budget plan</b> can now plan a single category, such as Groceries.','<b>Share the app</b> with a friend: open More. Only the link is sent.']};
 function newsSeen(){try{localStorage.setItem('bic-news',NEWS.v)}catch(e){}}
 function newsOpen(){$('newsList').innerHTML=NEWS.items.map(x=>'<li>'+x+'</li>').join('');$('vNews').hidden=false}
 function newsCheck(){let v='';try{v=localStorage.getItem('bic-news')||''}catch(e){return}if(v===NEWS.v||SUP.on||!dek||!$('vRec').hidden||!$('vPw').hidden)return;newsOpen()}
@@ -1279,6 +1294,13 @@ function demoPlay(el,F){demoStop();const st=el.querySelector('.dst'),cp=el.query
     if(t){const a=t.getBoundingClientRect(),b=box.getBoundingClientRect();fg.style.left=(a.left-b.left+Math.min(a.width*.6,a.width-14))+'px';fg.style.top=(a.top-b.top+a.height*.55)+'px';dTap=setTimeout(()=>{replay(fg,'tap');t.classList.add('hit')},750)}
     i++;if(i<F.length)dTimer=setTimeout(step,1900);else dTimer=setTimeout(()=>{ag.hidden=false},700)};step()}
 
+/* ================= share the app: the link only, sent by the phone's own share menu ================= */
+const APP_LINK='https://naderarazek.github.io/Spending-/';
+$('shLink').textContent=APP_LINK;$('shGo').hidden=!navigator.share;
+$('shGo').onclick=async()=>{$('shMsg').textContent='';try{await navigator.share({title:'Budget In Control',text:'I use this app to see where my money goes. It is private and works offline.',url:APP_LINK});$('wShare').hidden=true}catch(e){if(!e||e.name!=='AbortError')$('shMsg').textContent='That did not open. Copy the link instead.'}};
+$('shCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(APP_LINK);ok=true}catch(e){try{const r=document.createRange();r.selectNodeContents($('shLink'));const g=getSelection();g.removeAllRanges();g.addRange(r);ok=document.execCommand('copy');g.removeAllRanges()}catch(x){}}
+  $('shMsg').textContent=ok?'✓ Copied. Paste it in a message.':'Press and hold the link to copy it.'};
+
 /* ================= screens and the bottom bar ================= */
 let tab='home',sub='',editFrom=null;
 function show(t,s2,noHist){tab=t;sub=s2||'';if(sub&&!document.querySelector('[data-scr="'+t+'"][data-sub="'+CSS.escape(sub)+'"]'))sub='';document.body.dataset.tab=t;closeSheets();
@@ -1300,9 +1322,9 @@ let hashSkip=0;addEventListener('popstate',()=>{const w=document.querySelector('
 document.addEventListener('click',e=>{const t=e.target;if(t.classList&&t.classList.contains('sheet')&&t.id[0]==='w')t.hidden=true});
 function renderMore(){const g=(S.goals||[]).length,r=(S.rules||[]).filter(x=>!x.stopped&&!ruleDone(x)).length,c=(S.custom||[]).length,lb=S.lastBackup;
   const nb=!lb,ks=dek&&S.rk&&!S.rkOk;
-  const items=[['data','🔒','Backup and security',ks?'⚠️ Save your spare key':lb?'Last backup '+shortD(lb):'⚠️ No backup yet'],['goals','🎯','Savings goals',g?g+' goal'+(g===1?'':'s'):'Holiday, a car…'],['plan','📊','Budget plan',planCount()?planCount()+' group'+(planCount()===1?'':'s')+' planned':'Share out your income'],['rules','🔁','Regular payments',r?r+' active':'Rent, subscriptions…'],['groups','🗂️','Groups and categories',c?c+' of your own':'Icons and names'],
+  const items=[['data','🔒','Backup and security',ks?'⚠️ Save your spare key':lb?'Last backup '+shortD(lb):'⚠️ No backup yet'],['goals','🎯','Savings goals',g?g+' goal'+(g===1?'':'s'):'Holiday, a car…'],['plan','📊','Budget plan',planCount()?planCount()+' planned':'Share out your income'],['rules','🔁','Regular payments',r?r+' active':'Rent, subscriptions…'],['groups','🗂️','Groups and categories',c?c+' of your own':'Icons and names'],
     ['prefs','🏦','Import and preferences','Bank, payday, colours'],['help','❓','Help','How to do things']];
-  $('mtiles').innerHTML=items.map(([id,ic,t,d],i)=>stile('data-tab="more" data-sub="'+id+'"',ic,t,d,i?'mtile':'mtile wide',!i&&(nb||ks))).join('');renderParts()}
+  $('mtiles').innerHTML=items.map(([id,ic,t,d],i)=>stile('data-tab="more" data-sub="'+id+'"',ic,t,d,i?'mtile':'mtile wide',!i&&(nb||ks))).join('')+stile('data-open="wShare"','💌','Share the app','Send it to a friend','slim');renderParts()}
 const shortD=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 const stile=(attr,ic,t,d,cls,warn)=>'<button type="button" class="stile '+(cls||'')+'" '+attr+'><span class="ic" aria-hidden="true">'+ic+'</span><span><b>'+esc(t)+'</b><small'+(warn?' class="warn"':'')+'>'+esc(d)+'</small></span></button>';
 /* Backup and Preferences: buttons that open one small window each */
