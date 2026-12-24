@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
@@ -565,6 +565,13 @@ td.n.down{color:var(--green)}
 .ff{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ff .fld{margin:0;min-width:0}.ff select,.ff input{width:100%;min-width:0}.ff label{font-size:13px}
 .fsum{background:var(--panel);border-radius:14px;padding:10px 14px;margin:12px 0 6px}.fsum .ft{display:block;font-size:14px;color:var(--mute)}.fsum b{font-size:24px}.fsum .fs{display:block;font-size:14px;color:var(--mute)}
 .lnote{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}.lnote .note{margin:0}.lnote button{flex:none;min-height:40px;padding:4px 12px;font-size:14px}
+
+.hrow>button{flex:none;white-space:nowrap}.tri{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stile.t3b,#mtiles .stile.t3b:not(.wide):not(.slim){align-items:center;text-align:center;gap:2px;min-height:62px;padding:6px 4px}.stile.t3b .ic{font-size:21px}.stile.t3b b{font-size:12.5px;white-space:nowrap;letter-spacing:-.01em}.stile.t3b small{display:none}
+.p2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.p2 small{display:block;font-size:12px;color:var(--mute)}.p2 b{font-size:20px}
+.srw small.up{color:var(--red)}.dset{margin-top:12px}.dset summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mute);font-weight:600}
+.hlim.dn .sn{white-space:normal;font-size:15px}.hlim.dn small{font-weight:400;color:var(--mute)}
+#wDnew .fw2,#wDebt .fw2{grid-template-columns:1fr 1fr;gap:10px}#wDnew .fw2 .fld,#wDebt .fw2 .fld{min-width:0}#wDnew input:not([type=checkbox]),#wDebt input{width:100%;min-width:0}
+@media(max-width:600px) and (max-height:680px){#mtiles .stile.t3b:not(.wide):not(.slim){min-height:50px;padding:2px 4px}.stile.t3b .ic{font-size:18px}}
 @media print{.panel form,#form,button{display:none}}
 </style>
 </head>
@@ -589,6 +596,7 @@ td.n.down{color:var(--green)}
     <div class="hbar" id="heroBarW" hidden><i id="heroBar"></i></div>
     <div class="hs2" id="heroS2"></div>
   </div>
+  <div class="friend flim" id="dnote" hidden></div>
   <div class="friend" id="friend" hidden></div>
   <div class="calm" id="calm" hidden><button type="button" class="go" data-tab="add">🧾 Add your first expense</button><p class="note">It takes a few seconds. This page fills up as you go.</p></div>
   <div id="homeMore">
@@ -732,6 +740,13 @@ td.n.down{color:var(--green)}
   <div class="goals" id="goals"></div>
 </div></section>
 
+<section class="band" data-scr="more" data-sub="debts"><div class="wrap narrow">
+  <button type="button" class="back" data-tab="more">‹ More</button>
+  <div class="hrow stk2"><h2>🤝 Lending and borrowing</h2><button type="button" id="newDebt">+ New</button></div>
+  <div id="dsum"></div>
+  <div id="debts"></div>
+</div></section>
+
 <section class="band" data-scr="more" data-sub="rules"><div class="wrap narrow">
   <button type="button" class="back" data-tab="more">‹ More</button>
   <div class="hrow stk2"><h2>🔁 Regular payments</h2><button type="button" id="newRule">+ New</button></div>
@@ -769,7 +784,7 @@ td.n.down{color:var(--green)}
   </div>
 </div></section>
 <div class="veil dim sheet" id="wCur" hidden><div class="box"><h2>💱 Currency</h2><div class="fld"><label for="cur">Show amounts in</label><select id="cur"><option value="EUR">€ Euro (EUR)</option><option value="GBP">£ Pound (GBP)</option><option value="USD">$ Dollar (USD)</option></select></div><div class="ctl wclose"><button type="button" data-shut="wCur">Close</button></div></div></div>
-<div class="veil dim sheet" id="wTheme" hidden><div class="box"><h2>🎨 Colours</h2><div class="fld"><label for="theme">Light or dark</label><select id="theme"><option value="auto">Same as my device</option><option value="light">Always light</option><option value="dark">Always dark</option></select></div><div class="ctl wclose"><button type="button" data-shut="wTheme">Close</button></div></div></div>
+<div class="veil dim sheet" id="wTheme" hidden><div class="box"><h2>🎨 Colours</h2><div class="fld"><label for="theme">Light or dark</label><select id="theme"><option value="dark">Always dark</option><option value="light">Always light</option><option value="auto">Same as my device</option></select></div><div class="ctl wclose"><button type="button" data-shut="wTheme">Close</button></div></div></div>
 <div class="veil dim sheet" id="wMonth" hidden><div class="box"><h2>📅 My month starts</h2><p>Choose your payday, for example the 25th, so each month runs from payday to payday.</p><div class="fld"><label for="mstart">Starts on the</label><select id="mstart"></select></div><div class="ctl wclose"><button type="button" data-shut="wMonth">Close</button></div></div></div>
 <div class="veil dim sheet" id="wPay" hidden><div class="box"><h2>💳 How you pay</h2><ul class="plist" id="paylist"></ul><div class="ctl" style="margin-top:12px;flex-wrap:nowrap"><input id="newpay" maxlength="20" placeholder="e.g. Revolut" style="flex:1;min-width:0"><button type="button" id="addpay">Add</button></div><div class="ctl wclose"><button type="button" data-shut="wPay">Close</button></div></div></div>
 <div class="veil dim sheet" id="wFriend" hidden><div class="box"><h2>👋 Friendly messages</h2><p>Short, kind notes on Home, for example when you spend less than last month. At most one at a time.</p><label class="rep"><input type="checkbox" id="friendOn"> Show friendly messages</label><div class="ctl wclose"><button type="button" data-shut="wFriend">Close</button></div></div></div>
@@ -841,6 +856,12 @@ td.n.down{color:var(--green)}
 <div class="veil dim sheet" id="wRday" hidden><div class="box"><h2 id="rdT"></h2><div class="seg sm2" id="rdseg"><button type="button" data-rm="d" class="on">By date</button><button type="button" data-rm="w">By weekday</button></div>
           <div class="fld" id="rdD"><label for="rdday">On day of the month</label><input id="rdday" type="number" min="1" max="31" step="1" inputmode="numeric"></div>
           <div class="f2 fw2" id="rdW" hidden><div class="fld"><label for="rdnth">Which one</label><select id="rdnth"><option value="1">First</option><option value="2">Second</option><option value="3">Third</option><option value="4">Fourth</option><option value="-1">Last</option></select></div><div class="fld"><label for="rdwd">Day</label><select id="rdwd"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></div></div><p class="hint" id="rdHint" style="margin:0 0 10px"></p><p class="note" style="margin:0 0 10px">Payments already added stay where they are.</p><button type="button" class="go wide" id="rdSave">Save</button><div class="ctl wclose"><button type="button" data-shut="wRday">Cancel</button></div></div></div>
+<div class="veil dim sheet" id="wDnew" hidden><div class="box"><h2 id="dnT"></h2><div class="seg" id="dnseg"><button type="button" data-dir="lent" class="on">I lent</button><button type="button" data-dir="bor">I borrowed</button></div>
+<div class="f2 fw2"><div class="fld"><label for="dnName" id="dnNameL">To whom</label><input id="dnName" maxlength="40" autocomplete="off" placeholder="e.g. Ahmed"></div><div class="fld"><label for="dnAmt">Amount</label><input id="dnAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 100"></div></div>
+<div class="f2 fw2"><div class="fld"><label for="dnDate">When</label><input id="dnDate" type="date"></div><div class="fld"><label for="dnDue">Back by (optional)</label><input id="dnDue" type="date"></div></div>
+<label class="rep"><input type="checkbox" id="dnOld"> From before I used this app: don't change Left</label>
+<p class="note" id="dnHint" style="margin:0 0 6px"></p><p class="err" id="dnErr" role="status"></p><button type="button" class="go wide" id="dnSave">Save</button><div class="ctl"><button type="button" data-shut="wDnew">Cancel</button><button type="button" class="link" style="color:var(--red)" id="dnDel" hidden>Delete</button></div></div></div>
+<div class="veil dim sheet" id="wDebt" hidden><div class="box"><h2 id="dbT"></h2><p class="note" id="dbInfo" style="margin:0 0 10px"></p><div id="dbPayF"><div class="f2 fw2"><div class="fld"><label for="dbAmt">Paid back</label><input id="dbAmt" type="text" inputmode="decimal" autocomplete="off"></div><div class="fld"><label for="dbDate">When</label><input id="dbDate" type="date"></div></div><p class="note" style="margin:0 0 6px">Paid only a part? Change the amount.</p><p class="err" id="dbErr" role="status"></p><button type="button" class="go wide" id="dbAdd">Add repayment</button></div><ul class="plist" id="dbList"></ul><div class="ctl wclose"><button type="button" data-shut="wDebt">Close</button><button type="button" id="dbEdit">✏️ Change or delete</button></div></div></div>
 <div class="veil dim sheet" id="wShare" hidden><div class="box"><h2>💌 Share the app</h2><p>Know someone who would like it? Send them the link.</p><p class="note">Only the link is sent. Nobody sees your entries, and your friend starts with an empty app.</p><button type="button" class="go wide" id="shGo">Send the link</button><button type="button" class="wide" id="shCopy">📋 Copy the link</button><p class="shl" id="shLink"></p><p class="err ok" id="shMsg" role="status"></p><div class="ctl wclose"><button type="button" data-shut="wShare">Close</button></div></div></div>
 <div class="veil dim sheet" id="wLimit" hidden><div class="box"><h2 id="wlT"></h2><div class="fld" id="wlCat"><label for="lcat">Category</label><select id="lcat"></select></div><div class="fld"><label for="lamt">Limit per month</label><input id="lamt" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 150"></div><p class="err" id="wlErr" role="status"></p><button type="button" class="go wide" id="lset">Save</button><div class="ctl"><button type="button" data-shut="wLimit">Cancel</button><button type="button" class="link" style="color:var(--red)" id="wlDel">Remove limit</button></div></div></div>
 <div class="veil dim sheet" id="wPlan" hidden><div class="box"><h2 id="wpT"></h2><div class="fld" id="wpG"><label for="wpSel">Group or category</label><select id="wpSel"></select></div><div class="f2"><div class="fld"><label for="wpVal">How much</label><input id="wpVal" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 10"></div><div class="fld"><label for="wpType">Percent or amount</label><select id="wpType"><option value="p">% of income</option><option value="a">€ a month</option></select></div></div><p class="note" id="wpHint" style="margin:0 0 6px;min-height:1.4em"></p><p class="err" id="wpErr" role="status"></p><button type="button" class="go wide" id="wpSave">Save</button><div class="ctl"><button type="button" data-shut="wPlan">Cancel</button><button type="button" class="link" style="color:var(--red)" id="wpDel">Remove from plan</button></div></div></div>
@@ -931,7 +952,7 @@ td.n.down{color:var(--green)}
 <div class="veil dim" id="vDel" hidden><div class="box">
   <h2>Delete data</h2>
   <p>Choose what to delete. This can't be undone, so save a backup first if you might want anything back.</p>
-  <button type="button" class="opt" id="delRec"><b>Clear my records</b><small>Removes all expenses, income, savings goals and regular payments. Keeps your password, fingerprint unlock, spare key, categories and settings.</small></button>
+  <button type="button" class="opt" id="delRec"><b>Clear my records</b><small>Removes all expenses, income, savings goals, regular payments, and lending and borrowing. Keeps your password, fingerprint unlock, spare key, categories and settings.</small></button>
   <button type="button" class="opt dz" id="delAll"><b>Erase everything</b><small>Removes everything from this device, including the password. The app starts again as new.</small></button>
   <div class="ctl" style="margin-top:6px"><button type="button" class="go" id="delBk">Save a backup first</button><button type="button" id="delNo">Cancel</button></div>
 </div></div>
