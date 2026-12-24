@@ -207,7 +207,7 @@ async function autoBoot(){if(!fsOK)return;try{autoH=await idbDo('readonly',s=>s.
 let idleT=null;
 function bumpIdle(){clearTimeout(idleT);const m=+S.idle;if(dek&&m>0)idleT=setTimeout(lock,m*60000)}
 ['pointerdown','keydown','scroll'].forEach(ev=>addEventListener(ev,bumpIdle,{passive:true}));
-async function lock(){if(!dek)return;await saveP;await writeNow();dek=null;pwWrap=null;bioWrap=null;recWrap=null;E=[];N=[];S=blank();$('vRec').hidden=true;$('vAskPw').hidden=true;$('app').hidden=true;$('list').innerHTML='';suOff();closeSheets();for(const v of['vNews','vTour','vDel'])$(v).hidden=true;showLock()}
+async function lock(){if(!dek)return;await saveP;await writeNow();dek=null;pwWrap=null;bioWrap=null;recWrap=null;E=[];N=[];S=blank();$('vRec').hidden=true;$('vAskPw').hidden=true;$('app').hidden=true;$('list').innerHTML='';findClear();suOff();closeSheets();for(const v of['vNews','vTour','vDel'])$(v).hidden=true;showLock()}
 /* With fingerprint on, the app still asks for the password once every two weeks so it is not forgotten. */
 const PWT='bic-pwt',PWDAYS=14;
 function pwStamp(){try{localStorage.setItem(PWT,String(Date.now()))}catch(e){}}
@@ -418,17 +418,23 @@ const goalSaved=p=>(S.goals||[]).reduce((t,g)=>t+(g.adds||[]).filter(a=>pOf(a.d)
    Each payment made from a rule gets the id <rule>_<YYYY-MM>, so two devices that both
    add it produce the same expense and a merge keeps just one. */
 const ruleDate=(ym,day)=>ym+'-'+pad(Math.min(day,daysIn(ym)));
+/* a rule repeats on a date (day) or on a weekday: nth 1–4 or -1 for the last, wd 0 = Sunday */
+const nthDate=(ym,nth,wd)=>{const[y,m]=ym.split('-').map(Number),f=new Date(Date.UTC(y,m-1,1)).getUTCDay();let d=1+(wd-f+7)%7;if(nth>0)d+=7*(nth-1);else while(d+7<=daysIn(ym))d+=7;return ym+'-'+pad(d)};
+const ruleOn=(r,ym)=>r.nth?nthDate(ym,r.nth,r.wd):ruleDate(ym,r.day);
+const NTHS={1:'first',2:'second',3:'third',4:'fourth','-1':'last'},WDS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const ruleWhen=r=>r.nth?'on the '+NTHS[r.nth]+' '+WDS[r.wd]:'on the '+ord(r.day);
+const wdOf=d=>{const day=+d.slice(8),[y,m]=d.split('-').map(Number);return{wd:new Date(Date.UTC(y,m-1,day)).getUTCDay(),nth:day+7>daysIn(ymOf(d))?-1:Math.ceil(day/7)}};
 const ruleDone=r=>!!(r.count&&mdiff(ymOf(r.start),r.last)+1>=r.count);
 function runRules(){const td=today(),now=Date.now();let n=0;
   for(const r of S.rules||[]){if(r.stopped)continue;let guard=0;
-    while(guard++<600){const ym=addM(r.last,1);if(r.count&&mdiff(ymOf(r.start),ym)+1>r.count)break;const d=ruleDate(ym,r.day);if(d>td)break;
+    while(guard++<600){const ym=addM(r.last,1);if(r.count&&mdiff(ymOf(r.start),ym)+1>r.count)break;const d=ruleOn(r,ym);if(d>td)break;
       const id=r.id+'_'+ym,L=r.type==='in'?N:E;if(!L.some(e=>e.id===id)&&!(S.deleted||{})[id])L.push({id,amount:r.amount,date:d,cat:r.cat,note:r.note,rule:r.id,u:now,...(r.pay?{pay:r.pay}:{})});
       r.last=ym;n++}}
   return n}
 function upcoming(p){const td=today(),a=pStart(p),b=pEnd(p),out=[];
   for(const r of S.rules||[]){if(r.stopped)continue;
     for(const ym of[...new Set([ymOf(a),ymOf(b)])]){if(mdiff(r.last,ym)<1||mdiff(ymOf(r.start),ym)<0)continue;if(r.count&&mdiff(ymOf(r.start),ym)+1>r.count)continue;
-      const d=ruleDate(ym,r.day);if(d>td&&d>=a&&d<=b)out.push({r,date:d})}}
+      const d=ruleOn(r,ym);if(d>td&&d>=a&&d<=b)out.push({r,date:d})}}
   return out.sort((x,y)=>x.date.localeCompare(y.date))}
 const upOut=p=>upcoming(p).filter(x=>x.r.type!=='in');
 const rName=r=>r.note||(r.type==='in'?inById(r.cat).name:cById(r.cat).name);
@@ -543,7 +549,7 @@ function render(){
   $('trend').innerHTML=ms.map((x,i)=>'<button type="button" class="col'+(x===view?' on':'')+'" data-m="'+x+'" title="'+esc(pName(x,true))+': '+esc(money(vals[i],0))+'"><small>'+(vals[i]?esc(vals[i]>=1000?SYM[S.currency]+(vals[i]/1000).toFixed(1)+'k':money(vals[i],0)):'')+'</small><i style="height:'+(vals[i]/mx*85)+'%"></i></button>').join('')+(av?'<div class="avg" style="bottom:'+(av/mx*85*0.01*100)+'%"><span>avg '+esc(money(av,0))+'</span></div>':'');
   $('tlab').innerHTML=ms.map(x=>'<span>'+esc(mName(x).slice(0,3))+'</span>').join('');
   $('clearsample').hidden=!E.concat(N).some(e=>e.sample);
-  fillCats();renderGroups();renderRules();renderMore();renderGoals();renderMoney(rows);renderLimits(rows);renderHome(rows,tot,gs);renderPrefs();renderPay();renderCal(rows);renderYear();renderSafe();
+  freshDay();fillCats();renderGroups();renderRules();renderMore();renderGoals();renderMoney(rows);renderLimits(rows);renderHome(rows,tot,gs);renderPrefs();renderPay();renderCal(rows);renderYear();if(tab==='more'&&sub==='find')renderFind();renderSafe();
 }
 function renderCal(rows){
   const a0=pStart(view),b0=pEnd(view),first=(new Date(a0+'T12:00').getDay()+6)%7,byD={};
@@ -647,7 +653,7 @@ function deleteGroup(gid){const g=gById(gid),cs=cats().filter(c=>c.group===gid);
 function changeRuleAmount(id){const r=(S.rules||[]).find(x=>x.id===id);if(!r)return;
   dlg({title:'Change “'+rName(r)+'”',text:'The new amount is used from the next payment on. Payments already added keep their amount.',num:r.amount,numLabel:'New amount',yes:'Save'},o=>{
     const v=Math.round(parseFloat(String(o.num).replace(',','.'))*100)/100;if(!(v>0)){$('mvErr').textContent='Enter an amount above zero.';return false}
-    r.amount=v;r.u=Date.now();changed();toast('From now on: '+money(v)+' on the '+ord(r.day),false)})}
+    r.amount=v;r.u=Date.now();changed();toast('From now on: '+money(v)+' '+ruleWhen(r),false)})}
 let colKey='';
 function pickColour(k,note){colKey=k;const cur=badgeCol(k),L=esc(String(note||k).trim().charAt(0).toUpperCase());
   $('colText').textContent='For “'+note+'” and other entries that start with the same word.';
@@ -655,11 +661,11 @@ function pickColour(k,note){colKey=k;const cur=badgeCol(k),L=esc(String(note||k)
 $('colAuto').onclick=()=>{$('vColor').hidden=true;if(S.badges)delete S.badges[colKey];S.su=Date.now();changed()};
 $('colCancel').onclick=()=>{$('vColor').hidden=true};
 function renderRules(){const rs=S.rules||[];
-  $('rules').innerHTML=rs.length?rs.slice().sort((a,b)=>(a.stopped||ruleDone(a))-(b.stopped||ruleDone(b))||a.day-b.day).map(r=>{const c=cById(r.cat),done=ruleDone(r),off=r.stopped||done;
-    const paid=mdiff(ymOf(r.start),r.last)+1,next=ruleDate(addM(r.last,1),r.day);
+  $('rules').innerHTML=rs.length?rs.slice().sort((a,b)=>(a.stopped||ruleDone(a))-(b.stopped||ruleDone(b))||ruleOn(a,addM(a.last,1)).localeCompare(ruleOn(b,addM(b.last,1)))).map(r=>{const rin=r.type==='in',c=rin?inById(r.cat):cById(r.cat),done=ruleDone(r),off=r.stopped||done;
+    const paid=mdiff(ymOf(r.start),r.last)+1,next=ruleOn(r,addM(r.last,1));
     const st=r.stopped?'Stopped':done?'Finished: all '+r.count+' paid':'Next on '+new Date(next+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:next.slice(0,4)!==today().slice(0,4)?'numeric':undefined});
-    return'<div class="rule'+(off?' off':'')+'"><span class="ic">'+esc(catIcon(c))+'</span><div><b>'+esc(r.note||c.name)+' · '+esc(money(r.amount))+'</b><span class="rs">'+esc(c.name)+' · on the '+ord(r.day)+' · '+(r.count?paid+' of '+r.count+' added':'every month')+' · '+esc(st)+'</span></div><div class="ctl">'+
-      (off?'<button type="button" class="link" data-rdel="'+esc(r.id)+'">Remove from list</button>':'<button type="button" class="link" data-ramt="'+esc(r.id)+'">Change amount</button><button type="button" class="link" style="color:var(--red)" data-rstop="'+esc(r.id)+'">Stop</button>')+'</div></div>'}).join('')
+    return'<div class="rule'+(off?' off':'')+'"><span class="ic">'+esc(rin?c.icon:catIcon(c))+'</span><div><b>'+esc(r.note||c.name)+' · '+esc(money(r.amount))+'</b><span class="rs">'+(rin?'Money in':esc(c.name))+' · '+ruleWhen(r)+' · '+(r.count?paid+' of '+r.count+' added':'every month')+' · '+esc(st)+'</span></div><div class="ctl">'+
+      (off?'<button type="button" class="link" data-rdel="'+esc(r.id)+'">Remove from list</button>':'<button type="button" class="link" data-ramt="'+esc(r.id)+'">✏️ Amount</button><button type="button" class="link" data-rday="'+esc(r.id)+'">📅 Day</button><button type="button" class="link" style="color:var(--red)" data-rstop="'+esc(r.id)+'">Stop</button>')+'</div></div>'}).join('')
    :'<p class="note" style="margin:0">None yet. Rent, a course or a subscription are good ones to set up.</p>'}
 /* ================= bank statement import (read on this device only) ================= */
 const IMA={date:['completed date','date','transaction date','posted transactions date','posted transaction date','booking date','posting date','value date','trans date','txn date','date posted','posted date','started date'],
@@ -825,7 +831,11 @@ function ncIconGuess(){if(ncIconManual)return;const n=$('ncname').value.trim();c
 $('ncicon').onclick=()=>pickIcon(ic=>{$('ncicon').textContent=ic;ncIconManual=true});
 function ncGuess(){if(ncManual){ncIconGuess();return}const g=guessGroup($('ncname').value);$('ncgroup').value=g||'other';$('nchint').innerHTML=g?'Suggested group: <b>'+esc(gById(g).name)+'</b>':($('ncname').value.trim()?'No close match, so it goes in Other. Pick a group if you like.':'');ncIconGuess()}
 $('ncname').addEventListener('input',ncGuess);$('ncgroup').addEventListener('change',()=>{ncManual=true;$('nchint').textContent='';ncIconGuess()});
-function resetForm(){curSub=null;splitOn=false;splitVals={};if(editFrom){const b=editFrom;editFrom=null;show(b)}editing=null;catTouched=false;ncManual=false;ncIconManual=false;closeSheets();repDayManual=false;$('repwrap').hidden=false;$('repbox').hidden=true;$('repnF').hidden=true;$('form').reset();$('date').value=today();$('ftitle').textContent='Add an expense';$('save').textContent='Add expense';$('cancel').hidden=true;$('fdel').hidden=true;$('newbox').hidden=true;document.querySelectorAll('tr.er.on').forEach(r=>r.classList.remove('on'));$('cat').value='groc';setMode('out');curPay=payOf(S.payDef)?S.payDef:((S.pays||[])[0]||{}).id;payTouched=false;renderPay();$('calcv').textContent='';$('hint').textContent='Type what it was and the category is picked for you.';$('sugg').hidden=true}
+/* the app can stay open past midnight: an untouched date moves on to the new day */
+let formDay=null;
+function freshDay(){const t=today();if(!editing&&formDay&&formDay!==t&&$('date').value===formDay){$('date').value=formDay=t;if(!repDayManual)$('repday').value=+t.slice(8);repWd();repHint();renderQuick()}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)freshDay()});
+function resetForm(){curSub=null;splitOn=false;splitVals={};if(editFrom){const b=editFrom;editFrom=null;show(b,editSub)}editing=null;catTouched=false;ncManual=false;ncIconManual=false;closeSheets();repDayManual=false;repWdManual=false;repMode='d';pickMode('rp','d');$('repwrap').hidden=false;$('repbox').hidden=true;$('repnF').hidden=true;$('form').reset();$('date').value=formDay=today();$('ftitle').textContent='Add an expense';$('save').textContent='Add expense';$('cancel').hidden=true;$('fdel').hidden=true;$('newbox').hidden=true;document.querySelectorAll('tr.er.on').forEach(r=>r.classList.remove('on'));$('cat').value='groc';setMode('out');curPay=payOf(S.payDef)?S.payDef:((S.pays||[])[0]||{}).id;payTouched=false;renderPay();$('calcv').textContent='';$('hint').textContent='Type what it was and the category is picked for you.';$('sugg').hidden=true}
 function saveExpense(){
   const amount=Math.round(calc($('amt').value)*100)/100;
   if(!(amount>0)||amount>1e9){$('hint').innerHTML='<span class="warn">Enter an amount above zero first.</span>';$('amt').focus();return}
@@ -833,10 +843,10 @@ function saveExpense(){
   if(inc){const old=editing&&N.find(e=>e.id===editing),x={id:editing||newId(),amount,date:$('date').value||today(),cat:incCat,note:$('note').value.trim().slice(0,80),u:Date.now()};
     {const sb=subsOf('in:'+incCat);if(splitLive()&&sb.length>1){const pr=splitRead(amount,sb);if(!pr){openSplit();return}if(pr.length>1)x.parts=pr;else if(pr.length===1)x.sub=pr[0].s}else if(curSub&&sb.some(z=>z.id===curSub))x.sub=curSub}
     const rr=repRead();if(rr===null)return;let rule=null;
-    if(!editing&&rr.day){rule={id:'r_'+newId(),type:'in',amount,note:x.note,cat:incCat,day:rr.day,start:x.date,count:rr.count,last:ymOf(x.date),stopped:false,u:x.u};x.rule=rule.id}
+    if(!editing&&rr.day){rule={id:'r_'+newId(),type:'in',amount,note:x.note,cat:incCat,day:rr.day,...(rr.nth?{nth:rr.nth,wd:rr.wd}:{}),start:x.date,count:rr.count,last:ymOf(x.date),stopped:false,u:x.u};x.rule=rule.id}
     if(old&&old.sample)x.sample=true;if(old&&old.rule)x.rule=old.rule;
     N=N.filter(e=>e.id!==x.id).concat(x);if(rule){S.rules=(S.rules||[]).concat(rule);runRules()}
-    view=pOf(x.date);resetForm();changed();celebrate();toast((old?'Saved ':'Added ')+'income: '+money(amount)+(x.note?' from '+x.note:'')+(rule?' · repeats on the '+ord(rule.day):''),false);return}
+    view=pOf(x.date);resetForm();changed();celebrate();toast((old?'Saved ':'Added ')+'income: '+money(amount)+(x.note?' from '+x.note:'')+(rule?' · repeats '+ruleWhen(rule):''),false);return}
   let cat=$('cat').value;
   if(cat==='__new'){const name=$('ncname').value.trim().slice(0,40);if(!name){$('nchint').innerHTML='<span class="warn">Type a name for the new category.</span>';$('ncname').focus();return}
     const ex=cats().find(c=>c.name.toLowerCase()===name.toLowerCase());
@@ -847,19 +857,20 @@ function saveExpense(){
    if(splitLive()&&sb.length>1){const pr=splitRead(amount,sb);if(!pr){openSplit();return}if(pr.length>1)x.parts=pr;else if(pr.length===1)x.sub=pr[0].s}
    else if(curSub&&sb.some(z=>z.id===curSub))x.sub=curSub}
   let rule=null;
-  if(!editing&&$('rep').checked){const day=Math.round(+$('repday').value);if(!(day>=1&&day<=31)){$('rephint').innerHTML='<span class="warn">Choose a day between 1 and 31.</span>';$('repday').focus();return}
-    let count=null;if($('replen').value==='n'){count=Math.round(+$('repn').value);if(!(count>=2&&count<=600)){$('rephint').innerHTML='<span class="warn">Enter how many payments, 2 or more.</span>';$('repn').focus();return}}
-    rule={id:'r_'+newId(),amount,note:x.note,cat,day,start:x.date,count,last:ymOf(x.date),stopped:false,u:x.u,...(curPay?{pay:curPay}:{})};x.rule=rule.id}
+  if(!editing&&$('rep').checked){const rr=repRead();if(rr===null){$('vRep').hidden=false;return}
+    rule={id:'r_'+newId(),amount,note:x.note,cat,day:rr.day,...(rr.nth?{nth:rr.nth,wd:rr.wd}:{}),start:x.date,count:rr.count,last:ymOf(x.date),stopped:false,u:x.u,...(curPay?{pay:curPay}:{})};x.rule=rule.id}
   if(old&&old.rule)x.rule=old.rule;
   if(old&&old.sample)x.sample=true;
   E=E.filter(e=>e.id!==x.id).concat(x);if(x.note&&curPay)S.payBy={...(S.payBy||{}),[placeKey(x.note)]:curPay};let extra=0;if(rule){S.rules=(S.rules||[]).concat(rule);extra=runRules()}
   let lm='';{const l=+(S.limits||{})[x.cat]||0,p=pOf(x.date);if(l>0&&p===pOf(today())){const now=sum(monthRows(p).filter(e=>e.cat===x.cat)),was=now-x.amount+(old&&old.cat===x.cat&&pOf(old.date)===p?+old.amount:0);if(now>l&&was<=l)lm='. That\'s '+money(now-l,0)+' over your '+cById(x.cat).name+' limit'}}
   view=pOf(x.date);resetForm();changed();celebrate();
   const stk=!wasEdit&&S.friendly!==false&&x.date===today()?streak():0;
-  toast((wasEdit?'Saved ':'Added ')+money(amount)+(x.note?' for '+x.note:'')+lm+(lm?'':[7,14,21,30,60,100,200,365].includes(stk)?' · 🔥 '+stk+' days in a row!':'')+(rule?' · repeats on the '+ord(rule.day)+(extra?' (also added the '+extra+' payment'+(extra===1?'':'s')+' due since then)':''):''),false)}
+  toast((wasEdit?'Saved ':'Added ')+money(amount)+(x.note?' for '+x.note:'')+lm+(lm?'':[7,14,21,30,60,100,200,365].includes(stk)?' · 🔥 '+stk+' days in a row!':'')+(rule?' · repeats '+ruleWhen(rule)+(extra?' (also added the '+extra+' payment'+(extra===1?'':'s')+' due since then)':''):''),false)}
 let repDayManual=false;
-function repRead(){if(!$('rep').checked)return{};const day=Math.round(+$('repday').value);if(!(day>=1&&day<=31)){$('rephint').innerHTML='<span class="warn">Choose a day between 1 and 31.</span>';$('repday').focus();return null}
-  let count=null;if($('replen').value==='n'){count=Math.round(+$('repn').value);if(!(count>=2&&count<=600)){$('rephint').innerHTML='<span class="warn">Enter how many payments, 2 or more.</span>';$('repn').focus();return null}}return{day,count}}
+let repMode='d',repWdManual=false;
+function pickMode(p,m){$(p+'D').hidden=m==='w';$(p+'W').hidden=m!=='w';$(p+'seg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.rm===m))}
+function repRead(){if(!$('rep').checked)return{};const wk=repMode==='w',day=wk?+($('date').value||today()).slice(8):Math.round(+$('repday').value);if(!(day>=1&&day<=31)){$('rephint').innerHTML='<span class="warn">Choose a day between 1 and 31.</span>';$('repday').focus();return null}
+  let count=null;if($('replen').value==='n'){count=Math.round(+$('repn').value);if(!(count>=2&&count<=600)){$('rephint').innerHTML='<span class="warn">Enter how many payments, 2 or more.</span>';$('repn').focus();return null}}return wk?{day,count,nth:+$('rpnth').value,wd:+$('rpwd').value}:{day,count}}
 /* money in / money out */
 let inc=false,incCat='sal',curPay='card',payTouched=false;
 function setMode(m){inc=m==='in';document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
@@ -877,7 +888,7 @@ function closeSheets(){document.querySelectorAll('.sheet').forEach(v=>v.hidden=t
 function renderQuick(){const d=$('date').value||today(),t=today();$('amtSym').textContent=cSym();
   $('qDateT').textContent='📅 '+(d===t?'Today':d===addDay(t,-1)?'Yesterday':new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',...(d.slice(0,4)!==t.slice(0,4)?{year:'2-digit'}:{})}));
   const p=payOf(curPay);$('qPay').textContent=p?p.icon+' '+p.name:'💳 Paid with';$('qPay').hidden=inc||!(S.pays||[]).length;
-  $('qRep').hidden=!!editing;$('qRep').textContent=$('rep').checked?'🔁 On the '+ord(Math.round(+$('repday').value)||1):'🔁 Repeat';$('qRep').classList.toggle('sel',$('rep').checked);
+  $('qRep').hidden=!!editing;$('qRep').textContent=$('rep').checked?(repMode==='w'?'🔁 '+NTHS[$('rpnth').value].replace(/^./,c=>c.toUpperCase())+' '+WDS[$('rpwd').value].slice(0,3):'🔁 On the '+ord(Math.round(+$('repday').value)||1)):'🔁 Repeat';$('qRep').classList.toggle('sel',$('rep').checked);
   $('ftitle').classList.toggle('ft0',!editing)}
 $('date').addEventListener('change',()=>setTimeout(renderQuick,0));
 $('date').addEventListener('click',()=>{try{$('date').showPicker()}catch(e){}});
@@ -932,10 +943,25 @@ $('mstart').addEventListener('change',()=>{$('wMonth').hidden=true;S.mstart=+$('
 $('addpay').onclick=()=>{const n=$('newpay').value.trim().slice(0,20);if(!n)return;if((S.pays||[]).some(p=>p.name.toLowerCase()===n.toLowerCase())){toast(n+' is already in the list',false);return}
   S.pays=(S.pays||[]).concat({id:'p_'+newId(),name:n,icon:/revolut|bank|account/i.test(n)?'🏦':/credit/i.test(n)?'💳':'👛'});S.su=Date.now();$('newpay').value='';changed()};
 
-function repHint(){if(!$('rep').checked)return;const day=Math.round(+$('repday').value),n=$('replen').value==='n'?Math.round(+$('repn').value):0;
-  $('rephint').textContent=day>=1&&day<=31?'Next payment on the '+ord(day)+(day>28?' (or the last day of shorter months)':'')+(n>=2?', '+n+' payments in all.':', every month until you stop it.'):''}
-$('rep').addEventListener('change',()=>{$('repbox').hidden=!$('rep').checked;if(!repDayManual)$('repday').value=+($('date').value||today()).slice(8);repHint()});
-$('date').addEventListener('change',()=>{if(!repDayManual&&$('date').value)$('repday').value=+$('date').value.slice(8);repHint()});
+const longD=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',...(d.slice(0,4)!==today().slice(0,4)?{year:'numeric'}:{})});
+function nextOf(r,from){let ym=addM(from,1),g=0;while(ruleOn(r,ym)<=today()&&g++<600)ym=addM(ym,1);return ruleOn(r,ym)}
+function repWd(){if(repWdManual)return;const w=wdOf($('date').value||today());$('rpnth').value=w.nth;$('rpwd').value=w.wd}
+function repHint(){if(!$('rep').checked)return;const wk=repMode==='w',day=wk?1:Math.round(+$('repday').value),n=$('replen').value==='n'?Math.round(+$('repn').value):0;if(!(day>=1&&day<=31)){$('rephint').textContent='';return}
+  const r=wk?{nth:+$('rpnth').value,wd:+$('rpwd').value}:{day};
+  $('rephint').innerHTML='Next: <b>'+esc(longD(nextOf(r,ymOf($('date').value||today()))))+'</b>'+(!wk&&day>28?' (the last day in shorter months)':'')+(n>=2?'. '+n+' payments in all.':'. Every month until you stop it.')}
+$('rpseg').addEventListener('click',e=>{const m=e.target.dataset&&e.target.dataset.rm;if(!m)return;repMode=m;pickMode('rp',m);if(m==='w')repWd();repHint()});
+for(const i of['rpnth','rpwd'])$(i).addEventListener('change',()=>{repWdManual=true;repHint()});
+/* change the day of a payment that is already set up */
+let rdId=null,rdMode='d';
+function rdRule(){return rdMode==='w'?{nth:+$('rdnth').value,wd:+$('rdwd').value}:{day:Math.round(+$('rdday').value)}}
+function rdHint(){const r=(S.rules||[]).find(x=>x.id===rdId),n=rdRule();if(!r)return;$('rdHint').innerHTML=n.nth||(n.day>=1&&n.day<=31)?'Next: <b>'+esc(longD(ruleOn(n,addM(r.last,1))))+'</b>':'<span class="warn">Choose a day between 1 and 31.</span>'}
+function openRuleDay(id){const r=(S.rules||[]).find(x=>x.id===id);if(!r)return;rdId=id;rdMode=r.nth?'w':'d';const w=r.nth?r:wdOf(ruleDate(r.last,r.day));$('rdT').textContent='When is “'+rName(r)+'”?';$('rdday').value=r.day;$('rdnth').value=w.nth;$('rdwd').value=w.wd;pickMode('rd',rdMode);rdHint();$('wRday').hidden=false}
+$('rdseg').addEventListener('click',e=>{const m=e.target.dataset&&e.target.dataset.rm;if(!m)return;rdMode=m;pickMode('rd',m);rdHint()});
+$('rdday').addEventListener('input',rdHint);for(const i of['rdnth','rdwd'])$(i).addEventListener('change',rdHint);
+$('rdSave').onclick=()=>{const r=(S.rules||[]).find(x=>x.id===rdId),n=rdRule();if(!r)return;if(!n.nth&&!(n.day>=1&&n.day<=31)){rdHint();return}
+  if(n.nth){r.nth=n.nth;r.wd=n.wd}else{delete r.nth;delete r.wd;r.day=n.day}r.u=Date.now();$('wRday').hidden=true;const k=runRules();changed();toast(rName(r)+' now repeats '+ruleWhen(r)+(k?' (added the payment already due)':''),false)};
+$('rep').addEventListener('change',()=>{$('repbox').hidden=!$('rep').checked;if(!repDayManual)$('repday').value=+($('date').value||today()).slice(8);repWd();repHint()});
+$('date').addEventListener('change',()=>{if(!repDayManual&&$('date').value)$('repday').value=+$('date').value.slice(8);repWd();repHint()});
 $('repday').addEventListener('input',()=>{repDayManual=true;repHint()});
 $('replen').addEventListener('change',()=>{$('repnF').hidden=$('replen').value!=='n';repHint()});
 $('repn').addEventListener('input',repHint);
@@ -949,7 +975,7 @@ function startEdit(id){let e=E.find(x=>x.id===id),isIn=false;if(!e){e=N.find(x=>
   $('amt').value=e.amount;$('date').value=e.date;$('note').value=e.note||'';if(isIn)incCat=e.cat;else $('cat').value=cById(e.cat).id;curPay=e.pay&&payOf(e.pay)?e.pay:curPay;payTouched=true;renderPay();$('calcv').textContent='';updHint();if(e.rule)$('hint').innerHTML+=' · 🔁 one month of a regular '+(isIn?'income':'payment')+': changes here affect this month only';
   $('ftitle').textContent=isIn?'Change income':'Change expense';$('save').textContent='Save changes';$('cancel').hidden=false;$('fdel').hidden=false;
   document.querySelectorAll('tr.er').forEach(r=>r.classList.toggle('on',r.dataset.row===id));
-  renderQuick();if(tab!=='add')editFrom=tab;show('add')}
+  renderQuick();if(tab!=='add'){editFrom=tab;editSub=sub}show('add')}
 function delExpense(id){let e=E.find(x=>x.id===id),isIn=false;if(!e){e=N.find(x=>x.id===id);isIn=!!e}if(!e)return;lastDel={...e,_in:isIn};if(isIn)N=N.filter(x=>x.id!==e.id);else E=E.filter(x=>x.id!==e.id);S.deleted[e.id]=Date.now();pruneDeleted();if(editing===id)resetForm();changed();toast('Deleted '+(e.note||'expense'),true)}
 $('fdel').onclick=()=>{if(editing)delExpense(editing)};
 document.addEventListener('keydown',ev=>{const r=ev.target.closest&&ev.target.closest('tr[data-row]');if(r&&ev.key==='Enter'){ev.preventDefault();startEdit(r.dataset.row)}});
@@ -991,6 +1017,7 @@ document.addEventListener('click',ev=>{const row=ev.target.closest('tr[data-row]
   if(t.dataset.bdg)pickColour(t.dataset.bdg,t.dataset.bn);
   if(t.dataset.col){$('vColor').hidden=true;S.badges={...(S.badges||{}),[colKey]:t.dataset.col};S.su=Date.now();changed()}
   if(t.dataset.ramt)changeRuleAmount(t.dataset.ramt);
+  if(t.dataset.rday)openRuleDay(t.dataset.rday);
   if(t.dataset.rstop){const r=S.rules.find(x=>x.id===t.dataset.rstop);if(r)ask('Stop “'+rName(r)+'”?','No more payments will be added. The ones already added stay in your list.','Stop',()=>{r.stopped=true;r.u=Date.now();changed()})}
   if(t.dataset.rdel){S.rules=S.rules.filter(x=>x.id!==t.dataset.rdel);changed()}
 });
@@ -1256,7 +1283,7 @@ for(const id of['amt','note'])$(id).addEventListener('input',()=>{if(coachOn){cl
 $('coachX').onclick=()=>{coachEnd();show('home')};
 
 /* ================= what's new: one small card after an update ================= */
-const NEWS={v:'13',items:['New <b>Education</b> group: school fees, college, books and stationery, private lessons, uniforms and school trips.','<b>Budget plan</b> can now plan a single category, such as Groceries.','<b>Share the app</b> with a friend: open More. Only the link is sent.']};
+const NEWS={v:'14',items:['<b>Repeat</b> can follow a weekday, such as the last Thursday or first Friday of each month.','<b>Find and filter</b> in More: see what you spent on anything, with the total.','New <b>Education</b> group, and single categories in the <b>Budget plan</b>.']};
 function newsSeen(){try{localStorage.setItem('bic-news',NEWS.v)}catch(e){}}
 function newsOpen(){$('newsList').innerHTML=NEWS.items.map(x=>'<li>'+x+'</li>').join('');$('vNews').hidden=false}
 function newsCheck(){let v='';try{v=localStorage.getItem('bic-news')||''}catch(e){return}if(v===NEWS.v||SUP.on||!dek||!$('vRec').hidden||!$('vPw').hidden)return;newsOpen()}
@@ -1273,7 +1300,7 @@ const DEMO={
  move:[[dR('<b>Old phone</b>')+dR(dB('Save a backup file',1,'gob w')),'On the old phone, save a backup file'],[dR('<span class="dph">📱</span>','<span class="dfile">📄</span>','<span class="dph">📱</span>'),'Send the file to the new phone, for example by email'],[dR('<b>New phone</b>')+dR(dB('Start',0,'gob w'))+dR(dB('Open a backup file',1,'ln')),'Install the app there and tap Open a backup file'],[dR(dB('📄 spending-backup',0,'w'))+dR(dB('Password ••••••',1,'w')),'Choose the file and type the password you used before'],[dDone('Everything is on the new phone'),'Done']]};
 const HELP=[
  ['How do I add an expense?',['Tap 🧾 Add at the bottom.','Type the amount and the shop. The category is picked for you.','Tap Add expense.'],'add',['Add one now','data-tab="add"']],
- ['How do I add my salary?',['Tap 🧾 Add, then + Money in at the top.','Type the amount and tap Add income.','If it is the same every month, tap Repeat first.'],'',['Add money in','data-mode="in" data-go="1"']],
+ ['How do I add my salary?',['Tap 🧾 Add, then + Money in at the top.','Type the amount and tap Add income.','If it comes every month, tap Repeat first. It can be a date, or a day like the last Thursday.'],'',['Add money in','data-mode="in" data-go="1"']],
  ['How do I change or delete something?',['Tap 📋 History.','Tap the line you want.','Change it and tap Save changes, or tap Delete.'],'',['Open History','data-tab="list"']],
  ['How do I split a receipt?',['Type the total and the shop, then tap ✂️ Split.','Type how much each part was. What is left goes to the last one.','Tap Done, then Add expense.'],'split',['Try it','data-tab="add"']],
  ['What is the spare key for?',['It gets you back in if you forget your password. Nobody else can do that for you.','To see it again: More, Backup and security, Spare key.','Save it as a picture or copy it, and keep it somewhere other than this phone.'],'key',['Open Backup and security','data-tab="more" data-sub="data"']],
@@ -1294,6 +1321,33 @@ function demoPlay(el,F){demoStop();const st=el.querySelector('.dst'),cp=el.query
     if(t){const a=t.getBoundingClientRect(),b=box.getBoundingClientRect();fg.style.left=(a.left-b.left+Math.min(a.width*.6,a.width-14))+'px';fg.style.top=(a.top-b.top+a.height*.55)+'px';dTap=setTimeout(()=>{replay(fg,'tap');t.classList.add('hit')},750)}
     i++;if(i<F.length)dTimer=setTimeout(step,1900);else dTimer=setTimeout(()=>{ag.hidden=false},700)};step()}
 
+/* ================= find and filter: tap choices, see the total and the list ================= */
+let fAll=false;
+function fillFind(){const o=(v,t)=>'<option value="'+esc(v)+'">'+esc(t)+'</option>',keep=(id,h)=>{const v=$(id).value;$(id).innerHTML=h;if([...$(id).options].some(x=>x.value===v))$(id).value=v};
+  keep('fWhat',o('','All spending')+groups().map(g=>{const cs=cats().filter(c=>c.group===g.id);return'<optgroup label="'+esc(g.name)+'">'+o('g:'+g.id,gIcon(g)+' All of '+g.name)+cs.map(c=>o('c:'+c.id,catIcon(c)+' '+c.name)+subsOf(c.id).map(z=>o('s:'+c.id+':'+z.id,'   – '+z.name)).join('')).join('')+'</optgroup>'}).join(''));
+  keep('fPay',o('','Any way')+(S.pays||[]).map(p=>o(p.id,p.icon+' '+p.name)).join(''))}
+function findRange(){const w=$('fWhen').value,cp=pOf(today()),m=k=>[pStart(addM(cp,k)),pEnd(cp)];
+  if(w==='m')return m(0);if(w==='l')return[pStart(addM(cp,-1)),pEnd(addM(cp,-1))];if(w==='y')return[today().slice(0,4)+'-01-01',today().slice(0,4)+'-12-31'];if(w==='all')return['0000-01-01','9999-12-31'];
+  if(w==='own'){let a=$('fFrom').value||'0000-01-01',b=$('fTo').value||'9999-12-31';return a>b?[b,a]:[a,b]}return m(1-(+w))}
+function renderFind(){fillFind();document.querySelectorAll('.fd').forEach(x=>x.hidden=$('fWhen').value!=='own');
+  const w=$('fWhat').value,[a,b]=findRange(),pay=$('fPay').value,tk=$('fWord').value.trim().toLowerCase().split(/\s+/).filter(Boolean),k=w.slice(0,1),[,id,sb]=w.split(':');
+  const L=[];for(const e of E){if(e.date<a||e.date>b||(pay&&e.pay!==pay))continue;const c=cById(e.cat);let v=+e.amount;
+    if(k==='g'&&c.group!==id)continue;if((k==='c'||k==='s')&&c.id!==id)continue;
+    if(k==='s'){const p=(e.parts||[]).filter(x=>x.s===sb);if(p.length)v=p.reduce((t,x)=>t+(+x.a),0);else if(e.sub!==sb)continue}
+    if(tk.length){const h=((e.note||'')+' '+c.name+' '+gById(c.group).name).toLowerCase();if(!tk.every(t=>h.includes(t)))continue}
+    L.push({e,c,v})}
+  L.sort((x,y)=>y.e.date.localeCompare(x.e.date)||(y.e.u||0)-(x.e.u||0));
+  const tot=L.reduce((t,x)=>t+x.v,0),n=L.length,name=!w?'All spending':k==='g'?gById(id).name:k==='c'?cById(id).name:cById(id).name+', '+subName(id,sb),wh=$('fWhen').value==='own'?'your dates':$('fWhen').selectedOptions[0].textContent.toLowerCase();
+  // average: only over months the app was in use, up to this month
+  let mn=0;{const first=E.reduce((t,e)=>e.date<t?e.date:t,'9999-12-31'),lo=first>a?first:a,hi=b<today()?b:today();if(lo<=hi)mn=mdiff(pOf(lo),pOf(hi))+1}
+  $('fSum').innerHTML='<span class="ft">'+esc(name)+', '+esc(wh)+'</span><b>'+esc(money(tot))+'</b><span class="fs">'+n+' expense'+(n===1?'':'s')+(n&&mn>1?' · about '+esc(money(tot/mn,0))+' a month':'')+'</span>';
+  const yN=today().slice(0,4),show=fAll?L:L.slice(0,60);
+  $('fList').innerHTML=show.map(({e,c,v})=>'<tr class="er" data-row="'+esc(e.id)+'" tabindex="0" title="Tap to change"><td class="d">'+esc(new Date(e.date+'T12:00').toLocaleDateString('en-GB',e.date.slice(0,4)===yN?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'2-digit'}))+'</td><td>'+(e.note?badge(e.note):'')+esc(e.note||'–')+'<small class="lc" style="display:block">'+esc(catIcon(c))+' '+esc(c.name)+esc(subLbl(e,false))+'</small></td><td class="n">'+esc(money(v))+'</td></tr>').join('');
+  $('fMore').hidden=show.length===L.length;$('fMore').textContent='Show all '+L.length}
+for(const i of['fWhat','fWhen','fPay','fFrom','fTo'])$(i).addEventListener('change',()=>{fAll=false;renderFind()});
+$('fWord').addEventListener('input',()=>{fAll=false;renderFind()});$('fMore').onclick=()=>{fAll=true;renderFind()};
+function findClear(){for(const i of['fWhat','fPay','fList','fSum'])$(i).innerHTML='';for(const i of['fWord','fFrom','fTo'])$(i).value='';$('fWhen').value='3';fAll=false}
+
 /* ================= share the app: the link only, sent by the phone's own share menu ================= */
 const APP_LINK='https://naderarazek.github.io/Spending-/';
 $('shLink').textContent=APP_LINK;$('shGo').hidden=!navigator.share;
@@ -1302,7 +1356,7 @@ $('shCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeTe
   $('shMsg').textContent=ok?'✓ Copied. Paste it in a message.':'Press and hold the link to copy it.'};
 
 /* ================= screens and the bottom bar ================= */
-let tab='home',sub='',editFrom=null;
+let tab='home',sub='',editFrom=null,editSub='';
 function show(t,s2,noHist){tab=t;sub=s2||'';if(sub&&!document.querySelector('[data-scr="'+t+'"][data-sub="'+CSS.escape(sub)+'"]'))sub='';document.body.dataset.tab=t;closeSheets();
   document.querySelectorAll('[data-scr]').forEach(el=>{el.hidden=el.dataset.scr!==t||('sub' in el.dataset&&el.dataset.sub!==sub)});
   document.querySelectorAll('#tabbar button').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -1311,8 +1365,8 @@ function show(t,s2,noHist){tab=t;sub=s2||'';if(sub&&!document.querySelector('[da
   try{window.scrollTo(0,0)}catch(e){}
   document.querySelectorAll('[data-scr]').forEach(el=>{if(!el.hidden){replay(el,'fade');if(t==='stats'||t==='home')replay(el,'grow')}});
   if(t==='home'){heroPaint(true);requestAnimationFrame(fitHome);if(jigPending){jigPending=false;setTimeout(jiggle,280)}}
-  if(t==='add'){renderQuick();showSel($('tiles'));showSel($('subchips'))}
-  if(t==='more')renderMore();if(t==='more'&&sub==='plan')renderPlan();if(t==='more'&&sub==='help')renderHelp();else demoStop();if(coachOn&&t!=='add')coachEnd();
+  if(t==='add'){freshDay();renderQuick();showSel($('tiles'));showSel($('subchips'))}
+  if(t==='more')renderMore();if(t==='more'&&sub==='plan')renderPlan();if(t==='more'&&sub==='find')renderFind();if(t==='more'&&sub==='help')renderHelp();else demoStop();if(coachOn&&t!=='add')coachEnd();
   if(t==='add'&&!editing)setTimeout(()=>{try{$('amt').focus({preventScroll:true})}catch(e){}},60)}
 function fromHash(){const top=[...document.querySelectorAll('.sheet:not([hidden]),#vGoal:not([hidden]),#vCat:not([hidden])')].pop();
   if(top){top.hidden=true;try{history.pushState(null,'','#'+tab+(sub?'-'+sub:''))}catch(e){}return}
@@ -1324,7 +1378,7 @@ function renderMore(){const g=(S.goals||[]).length,r=(S.rules||[]).filter(x=>!x.
   const nb=!lb,ks=dek&&S.rk&&!S.rkOk;
   const items=[['data','🔒','Backup and security',ks?'⚠️ Save your spare key':lb?'Last backup '+shortD(lb):'⚠️ No backup yet'],['goals','🎯','Savings goals',g?g+' goal'+(g===1?'':'s'):'Holiday, a car…'],['plan','📊','Budget plan',planCount()?planCount()+' planned':'Share out your income'],['rules','🔁','Regular payments',r?r+' active':'Rent, subscriptions…'],['groups','🗂️','Groups and categories',c?c+' of your own':'Icons and names'],
     ['prefs','🏦','Import and preferences','Bank, payday, colours'],['help','❓','Help','How to do things']];
-  $('mtiles').innerHTML=items.map(([id,ic,t,d],i)=>stile('data-tab="more" data-sub="'+id+'"',ic,t,d,i?'mtile':'mtile wide',!i&&(nb||ks))).join('')+stile('data-open="wShare"','💌','Share the app','Send it to a friend','slim');renderParts()}
+  $('mtiles').innerHTML=items.map(([id,ic,t,d],i)=>stile('data-tab="more" data-sub="'+id+'"',ic,t,d,i?'mtile':'mtile wide',!i&&(nb||ks))).join('')+stile('data-tab="more" data-sub="find"','🔍','Find and filter','','slim half')+stile('data-open="wShare"','💌','Share the app','','slim half');renderParts()}
 const shortD=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 const stile=(attr,ic,t,d,cls,warn)=>'<button type="button" class="stile '+(cls||'')+'" '+attr+'><span class="ic" aria-hidden="true">'+ic+'</span><span><b>'+esc(t)+'</b><small'+(warn?' class="warn"':'')+'>'+esc(d)+'</small></span></button>';
 /* Backup and Preferences: buttons that open one small window each */
