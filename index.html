@@ -591,6 +591,11 @@ td.n.down{color:var(--green)}
 :root[data-accent=pink][data-theme=dark]{--acc:#f3a0c6;--acc2:#dd5f9b;--accbg:#ad3a73;--accbgh:#c24a85;--mint:#451f35;--mintink:#fbd9e8;--line:#333c3c;--soft:#22292a;--panel:#181f20}
 @media(prefers-color-scheme:dark){:root[data-accent=pink]:not([data-theme]){--acc:#f3a0c6;--acc2:#dd5f9b;--accbg:#ad3a73;--accbgh:#c24a85;--mint:#451f35;--mintink:#fbd9e8;--line:#333c3c;--soft:#22292a;--panel:#181f20}}
 .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 4px}.cols button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;min-height:84px;font-size:13.5px;font-weight:600;border:2px solid var(--line);background:var(--field);color:var(--ink)}.cols button i{width:32px;height:32px;border-radius:50%;display:block}.cols button.on{border-color:var(--acc2)}.cols button.on i{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--acc2)}
+.hduo[data-len=xl] .hnum{font-size:clamp(17px,5.1vw,30px)}.hduo[data-len=xxl] .hnum{font-size:clamp(13px,4.1vw,26px)}
+@media(max-width:600px){.hero.wide .hduo{padding-right:0}.hero.wide .hlogo,.hero.wide .hcoin{display:none}.hero.wide .hbig{font-size:30px;padding-right:0}}
+.amtbox span.let{font-size:18px;left:15px}.amtbox span.let+input{padding:0 56px}
+#total{display:block;min-width:0;max-width:100%;white-space:nowrap}.big{min-width:0}.fig{min-width:0}
+header .top.tight .brand>:not(.logo){display:none}
 @media print{.panel form,#form,button{display:none}}
 </style>
 </head>
@@ -761,7 +766,7 @@ td.n.down{color:var(--green)}
 
 <section class="band" data-scr="more" data-sub="debts"><div class="wrap narrow">
   <button type="button" class="back" data-tab="more">‹ More</button>
-  <div class="hrow stk2"><h2>🤝 Lending and borrowing</h2><button type="button" id="newDebt">+ New</button></div>
+  <div class="hrow stk2"><h2>🤝 Who owes who</h2><button type="button" id="newDebt">+ New</button></div>
   <div id="dsum"></div>
   <div id="debts"></div>
 </div></section>
@@ -802,9 +807,9 @@ td.n.down{color:var(--green)}
 <button type="button" class="stile " data-open="wFriend"><span class="ic" aria-hidden="true">👋</span><span><b>Friendly messages</b><small id="stFriend"></small></span></button>
   </div>
 </div></section>
-<div class="veil dim sheet" id="wCur" hidden><div class="box"><h2>💱 Currency</h2><div class="fld"><label for="cur">Show amounts in</label><select id="cur"><option value="EUR">€ Euro (EUR)</option><option value="GBP">£ Pound (GBP)</option><option value="USD">$ Dollar (USD)</option></select></div><div class="ctl wclose"><button type="button" data-shut="wCur">Close</button></div></div></div>
+<div class="veil dim sheet" id="wCur" hidden><div class="box"><h2>💱 Currency</h2><div class="fld"><label for="cur">Show amounts in</label><select id="cur"></select><p class="note" style="margin:10px 0 0">Only the sign changes. Your numbers stay the same, they are not converted.</p></div><div class="ctl wclose"><button type="button" data-shut="wCur">Close</button></div></div></div>
 <div class="veil dim sheet" id="wTheme" hidden><div class="box"><h2>🎨 Colours</h2><div class="fld"><label for="theme">Light or dark</label><select id="theme"><option value="light">Always light</option><option value="dark">Always dark</option><option value="auto">Same as my device</option></select></div><p style="margin:12px 0 0;font-weight:600">Colour</p><div class="cols" id="cols"><button type="button" data-ac="green"><i style="background:#17805f"></i>Green</button><button type="button" data-ac="blue"><i style="background:#2f7fd0"></i>Blue</button><button type="button" data-ac="purple"><i style="background:#7f5ddb"></i>Purple</button><button type="button" data-ac="pink"><i style="background:#cf5590"></i>Pink</button></div><div class="ctl wclose"><button type="button" data-shut="wTheme">Close</button></div></div></div>
-<div class="veil dim sheet" id="wMonth" hidden><div class="box"><h2>📅 My month starts</h2><p>Choose your payday, for example the 25th, so each month runs from payday to payday.</p><div class="fld"><label for="mstart">Starts on the</label><select id="mstart"></select></div><div class="ctl wclose"><button type="button" data-shut="wMonth">Close</button></div></div></div>
+<div class="veil dim sheet" id="wMonth" hidden><div class="box"><h2>📅 My month starts</h2><p>Choose your payday, for example the 25th or the last Thursday. Each month then runs from payday to payday.</p><div class="seg sm2" id="msseg"><button type="button" data-rm="d" class="on">By date</button><button type="button" data-rm="w">By weekday</button></div><div class="fld" id="msD"><label for="mstart">Starts on the</label><select id="mstart"></select></div><div class="f2 fw2" id="msW" hidden><div class="fld"><label for="msnth">Which one</label><select id="msnth"><option value="1">First</option><option value="2">Second</option><option value="3">Third</option><option value="4">Fourth</option><option value="-1">Last</option></select></div><div class="fld"><label for="mswd">Day</label><select id="mswd"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></div></div><p class="hint" id="msHint" style="margin:0 0 10px"></p><button type="button" class="go wide" id="msSave">Save</button><div class="ctl wclose"><button type="button" data-shut="wMonth">Cancel</button></div></div></div>
 <div class="veil dim sheet" id="wPay" hidden><div class="box"><h2>💳 How you pay</h2><ul class="plist" id="paylist"></ul><div class="ctl" style="margin-top:12px;flex-wrap:nowrap"><input id="newpay" maxlength="20" placeholder="e.g. Revolut" style="flex:1;min-width:0"><button type="button" id="addpay">Add</button></div><div class="ctl wclose"><button type="button" data-shut="wPay">Close</button></div></div></div>
 <div class="veil dim sheet" id="wFriend" hidden><div class="box"><h2>👋 Friendly messages</h2><p>Short, kind notes on Home, for example when you spend less than last month. At most one at a time.</p><label class="rep"><input type="checkbox" id="friendOn"> Show friendly messages</label><div class="ctl wclose"><button type="button" data-shut="wFriend">Close</button></div></div></div>
 
@@ -970,7 +975,7 @@ td.n.down{color:var(--green)}
 <div class="veil dim" id="vDel" hidden><div class="box">
   <h2>Delete data</h2>
   <p>Choose what to delete. This can't be undone, so save a backup first if you might want anything back.</p>
-  <button type="button" class="opt" id="delRec"><b>Clear my records</b><small>Removes all expenses, income, savings goals, regular payments, and lending and borrowing. Keeps your password, fingerprint unlock, spare key, categories and settings.</small></button>
+  <button type="button" class="opt" id="delRec"><b>Clear my records</b><small>Removes all expenses, income, savings goals, regular payments, and who owes who. Keeps your password, fingerprint unlock, spare key, categories and settings.</small></button>
   <button type="button" class="opt dz" id="delAll"><b>Erase everything</b><small>Removes everything from this device, including the password. The app starts again as new.</small></button>
   <div class="ctl" style="margin-top:6px"><button type="button" class="go" id="delBk">Save a backup first</button><button type="button" id="delNo">Cancel</button></div>
 </div></div>
