@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
@@ -572,6 +572,25 @@ td.n.down{color:var(--green)}
 .hlim.dn .sn{white-space:normal;font-size:15px}.hlim.dn small{font-weight:400;color:var(--mute)}
 #wDnew .fw2,#wDebt .fw2{grid-template-columns:1fr 1fr;gap:10px}#wDnew .fw2 .fld,#wDebt .fw2 .fld{min-width:0}#wDnew input:not([type=checkbox]),#wDebt input{width:100%;min-width:0}
 @media(max-width:600px) and (max-height:680px){#mtiles .stile.t3b:not(.wide):not(.slim){min-height:50px;padding:2px 4px}.stile.t3b .ic{font-size:18px}}
+
+.suth{margin:14px 0 0}.suth button{min-height:48px;font-size:16px}
+#dnote.bell{--bc:var(--amber);background:color-mix(in srgb,var(--bc) 20%,var(--bg));border:2px solid var(--bc)}#dnote.bell.late{--bc:var(--red)}#dnote.bell .sv{font-weight:700}#dnote.bell .hlim{color:var(--ink);padding:9px 12px}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--bc) 45%,transparent)}}#dnote.glow{animation:glow 2.2s ease-in-out infinite}
+@media(max-width:600px) and (max-height:680px){.suth{margin-top:8px}.suth button{min-height:42px}#suBody #suTh+.note{margin:4px 0 8px!important}#vSet .box{padding-top:14px;padding-bottom:14px}}
+
+/* colours: green is the standard; the logo keeps its green square in all of them */
+:root{--logobg:#e1f5ee}:root[data-theme=dark]{--logobg:#123a30}@media(prefers-color-scheme:dark){:root:not([data-theme]){--logobg:#123a30}}
+.brand .logo,.tic:has(.logo){background:var(--logobg)}
+:root[data-accent=blue]{--acc:#1a5ca3;--acc2:#2f7fd0;--accbg:#1a5ca3;--accbgh:#144a85;--mint:#e3effc;--mintink:#0f3d70;--line:#d9dfe3;--soft:#eaeef1;--panel:#f5f7f9}
+:root[data-accent=blue][data-theme=dark]{--acc:#7db8f5;--acc2:#3f8fe0;--accbg:#1f66b0;--accbgh:#2a78c8;--mint:#13304f;--mintink:#cfe4fb;--line:#333c3c;--soft:#22292a;--panel:#181f20}
+@media(prefers-color-scheme:dark){:root[data-accent=blue]:not([data-theme]){--acc:#7db8f5;--acc2:#3f8fe0;--accbg:#1f66b0;--accbgh:#2a78c8;--mint:#13304f;--mintink:#cfe4fb;--line:#333c3c;--soft:#22292a;--panel:#181f20}}
+:root[data-accent=purple]{--acc:#5f3db8;--acc2:#7f5ddb;--accbg:#5f3db8;--accbgh:#4d2f9b;--mint:#eee8fd;--mintink:#3d2480;--line:#d9dfe3;--soft:#eaeef1;--panel:#f5f7f9}
+:root[data-accent=purple][data-theme=dark]{--acc:#bba4f7;--acc2:#8d6ce8;--accbg:#6a48c4;--accbgh:#7a58d6;--mint:#2c2250;--mintink:#e2d8fd;--line:#333c3c;--soft:#22292a;--panel:#181f20}
+@media(prefers-color-scheme:dark){:root[data-accent=purple]:not([data-theme]){--acc:#bba4f7;--acc2:#8d6ce8;--accbg:#6a48c4;--accbgh:#7a58d6;--mint:#2c2250;--mintink:#e2d8fd;--line:#333c3c;--soft:#22292a;--panel:#181f20}}
+:root[data-accent=pink]{--acc:#a32f69;--acc2:#cf5590;--accbg:#a32f69;--accbgh:#872455;--mint:#fce7f0;--mintink:#6f1c46;--line:#d9dfe3;--soft:#eaeef1;--panel:#f5f7f9}
+:root[data-accent=pink][data-theme=dark]{--acc:#f3a0c6;--acc2:#dd5f9b;--accbg:#ad3a73;--accbgh:#c24a85;--mint:#451f35;--mintink:#fbd9e8;--line:#333c3c;--soft:#22292a;--panel:#181f20}
+@media(prefers-color-scheme:dark){:root[data-accent=pink]:not([data-theme]){--acc:#f3a0c6;--acc2:#dd5f9b;--accbg:#ad3a73;--accbgh:#c24a85;--mint:#451f35;--mintink:#fbd9e8;--line:#333c3c;--soft:#22292a;--panel:#181f20}}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 4px}.cols button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;min-height:84px;font-size:13.5px;font-weight:600;border:2px solid var(--line);background:var(--field);color:var(--ink)}.cols button i{width:32px;height:32px;border-radius:50%;display:block}.cols button.on{border-color:var(--acc2)}.cols button.on i{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--acc2)}
 @media print{.panel form,#form,button{display:none}}
 </style>
 </head>
@@ -784,7 +803,7 @@ td.n.down{color:var(--green)}
   </div>
 </div></section>
 <div class="veil dim sheet" id="wCur" hidden><div class="box"><h2>💱 Currency</h2><div class="fld"><label for="cur">Show amounts in</label><select id="cur"><option value="EUR">€ Euro (EUR)</option><option value="GBP">£ Pound (GBP)</option><option value="USD">$ Dollar (USD)</option></select></div><div class="ctl wclose"><button type="button" data-shut="wCur">Close</button></div></div></div>
-<div class="veil dim sheet" id="wTheme" hidden><div class="box"><h2>🎨 Colours</h2><div class="fld"><label for="theme">Light or dark</label><select id="theme"><option value="dark">Always dark</option><option value="light">Always light</option><option value="auto">Same as my device</option></select></div><div class="ctl wclose"><button type="button" data-shut="wTheme">Close</button></div></div></div>
+<div class="veil dim sheet" id="wTheme" hidden><div class="box"><h2>🎨 Colours</h2><div class="fld"><label for="theme">Light or dark</label><select id="theme"><option value="light">Always light</option><option value="dark">Always dark</option><option value="auto">Same as my device</option></select></div><p style="margin:12px 0 0;font-weight:600">Colour</p><div class="cols" id="cols"><button type="button" data-ac="green"><i style="background:#17805f"></i>Green</button><button type="button" data-ac="blue"><i style="background:#2f7fd0"></i>Blue</button><button type="button" data-ac="purple"><i style="background:#7f5ddb"></i>Purple</button><button type="button" data-ac="pink"><i style="background:#cf5590"></i>Pink</button></div><div class="ctl wclose"><button type="button" data-shut="wTheme">Close</button></div></div></div>
 <div class="veil dim sheet" id="wMonth" hidden><div class="box"><h2>📅 My month starts</h2><p>Choose your payday, for example the 25th, so each month runs from payday to payday.</p><div class="fld"><label for="mstart">Starts on the</label><select id="mstart"></select></div><div class="ctl wclose"><button type="button" data-shut="wMonth">Close</button></div></div></div>
 <div class="veil dim sheet" id="wPay" hidden><div class="box"><h2>💳 How you pay</h2><ul class="plist" id="paylist"></ul><div class="ctl" style="margin-top:12px;flex-wrap:nowrap"><input id="newpay" maxlength="20" placeholder="e.g. Revolut" style="flex:1;min-width:0"><button type="button" id="addpay">Add</button></div><div class="ctl wclose"><button type="button" data-shut="wPay">Close</button></div></div></div>
 <div class="veil dim sheet" id="wFriend" hidden><div class="box"><h2>👋 Friendly messages</h2><p>Short, kind notes on Home, for example when you spend less than last month. At most one at a time.</p><label class="rep"><input type="checkbox" id="friendOn"> Show friendly messages</label><div class="ctl wclose"><button type="button" data-shut="wFriend">Close</button></div></div></div>
@@ -859,7 +878,6 @@ td.n.down{color:var(--green)}
 <div class="veil dim sheet" id="wDnew" hidden><div class="box"><h2 id="dnT"></h2><div class="seg" id="dnseg"><button type="button" data-dir="lent" class="on">I lent</button><button type="button" data-dir="bor">I borrowed</button></div>
 <div class="f2 fw2"><div class="fld"><label for="dnName" id="dnNameL">To whom</label><input id="dnName" maxlength="40" autocomplete="off" placeholder="e.g. Ahmed"></div><div class="fld"><label for="dnAmt">Amount</label><input id="dnAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 100"></div></div>
 <div class="f2 fw2"><div class="fld"><label for="dnDate">When</label><input id="dnDate" type="date"></div><div class="fld"><label for="dnDue">Back by (optional)</label><input id="dnDue" type="date"></div></div>
-<label class="rep"><input type="checkbox" id="dnOld"> From before I used this app: don't change Left</label>
 <p class="note" id="dnHint" style="margin:0 0 6px"></p><p class="err" id="dnErr" role="status"></p><button type="button" class="go wide" id="dnSave">Save</button><div class="ctl"><button type="button" data-shut="wDnew">Cancel</button><button type="button" class="link" style="color:var(--red)" id="dnDel" hidden>Delete</button></div></div></div>
 <div class="veil dim sheet" id="wDebt" hidden><div class="box"><h2 id="dbT"></h2><p class="note" id="dbInfo" style="margin:0 0 10px"></p><div id="dbPayF"><div class="f2 fw2"><div class="fld"><label for="dbAmt">Paid back</label><input id="dbAmt" type="text" inputmode="decimal" autocomplete="off"></div><div class="fld"><label for="dbDate">When</label><input id="dbDate" type="date"></div></div><p class="note" style="margin:0 0 6px">Paid only a part? Change the amount.</p><p class="err" id="dbErr" role="status"></p><button type="button" class="go wide" id="dbAdd">Add repayment</button></div><ul class="plist" id="dbList"></ul><div class="ctl wclose"><button type="button" data-shut="wDebt">Close</button><button type="button" id="dbEdit">✏️ Change or delete</button></div></div></div>
 <div class="veil dim sheet" id="wShare" hidden><div class="box"><h2>💌 Share the app</h2><p>Know someone who would like it? Send them the link.</p><p class="note">Only the link is sent. Nobody sees your entries, and your friend starts with an empty app.</p><button type="button" class="go wide" id="shGo">Send the link</button><button type="button" class="wide" id="shCopy">📋 Copy the link</button><p class="shl" id="shLink"></p><p class="err ok" id="shMsg" role="status"></p><div class="ctl wclose"><button type="button" data-shut="wShare">Close</button></div></div></div>
