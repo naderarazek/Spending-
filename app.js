@@ -28,7 +28,7 @@ const DEF=[
  ['esch','School fees','edu','school school_fees voluntary_contribution'],['ecol','College and courses','edu','college university tuition course courses exam exams degree udemy coursera ucd dcu'],['ebook','Books and stationery','edu','school_book school_books schoolbook schoolbooks textbook textbooks workbook copybook copybooks stationery pens pencils easons eason'],['eles','Private lessons','edu','grinds tutor tutoring private_lesson maths arabic piano guitar violin'],['euni','Uniforms','edu','uniform uniforms school_uniform school_shoes'],['etrip','School trips','edu','school_trip school_tour field_trip'],
  ['other','Other','other','']].map(([id,name,group,kw])=>({id,name,group,kw,def:true}));
 /* code: sign, name, decimals. Letter signs get a space after them */
-const CUR={EUR:['€','Euro',2],GBP:['£','Pound',2],USD:['$','US dollar',2],
+const CUR={EUR:['€','Euro',2],GBP:['£','British pound',2],USD:['$','US dollar',2],
  CHF:['CHF','Swiss franc',2],PLN:['zł','Polish zloty',2],SEK:['kr','Swedish krona',2],NOK:['kr','Norwegian krone',2],DKK:['kr','Danish krone',2],CZK:['Kč','Czech koruna',2],HUF:['Ft','Hungarian forint',0],RON:['lei','Romanian leu',2],
  EGP:['EGP','Egyptian pound',2],SAR:['SAR','Saudi riyal',2],AED:['AED','Emirati dirham',2],MAD:['MAD','Moroccan dirham',2],DZD:['DZD','Algerian dinar',2],TND:['TND','Tunisian dinar',3],
  INR:['₹','Indian rupee',2],PKR:['Rs','Pakistani rupee',2],CNY:['¥','Chinese yuan',2],JPY:['¥','Japanese yen',0]};
@@ -1058,7 +1058,7 @@ document.addEventListener('change',ev=>{const s=ev.target;if(!s.dataset||!s.data
 let tt;function toast(m,undo){$('tmsg').textContent=m;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,6000)}
 $('undo').onclick=()=>{$('toast').hidden=true;if(lastDel){const e={...lastDel,u:Date.now()},isIn=e._in;delete e._in;lastDel=null;delete S.deleted[e.id];if(isIn)N=N.concat(e);else E=E.concat(e);view=pOf(e.date);changed()}};
 $('prev').onclick=()=>{view=addM(view,-1);render()};$('next').onclick=()=>{view=addM(view,1);render()};
-$('cur').innerHTML=CURL.map(k=>'<option value="'+k+'">'+CUR[k][1]+' ('+CUR[k][0]+')</option>').join('');
+$('cur').innerHTML=CURL.map(k=>'<option value="'+k+'">'+CUR[k][1]+' ('+k+')</option>').join('');
 $('cur').onchange=()=>{S.currency=$('cur').value;S.su=Date.now();$('wCur').hidden=true;changed()};
 $('addg').onclick=()=>{const n=$('ngname').value.trim().slice(0,30);$('ngErr').textContent='';if(!n||groups().some(g=>g.name.toLowerCase()===n.toLowerCase())){$('ngErr').textContent=n?'You already have a group with that name.':'Type a name first.';return}S.groups=(S.groups||[]).concat({id:'g_'+newId(),name:n,color:PAL[(S.groups||[]).length%PAL.length],custom:true});S.su=Date.now();$('ngname').value='';$('wNewG').hidden=true;changed();toast('Group added: '+n,false)};
 
